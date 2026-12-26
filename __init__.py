@@ -1,0 +1,379 @@
+"""Polish composition controls and a separate, deterministic audio mix for ComfyUI."""
+
+import re
+import numpy as np
+from scipy.signal import butter, sosfilt
+import torch
+
+STYLE = {
+    "Mroczne fantasy": "dark fantasy, cinematic orchestral game score",
+    "Ambient": "atmospheric ambient, evolving textures, subtle pulse",
+    "Epicka orkiestra": "epic symphonic film score, full orchestra",
+    "Słowiański folk": "slavic folk, medieval acoustic ensemble",
+    "Muzyka celtycka": "celtic folk, acoustic fantasy soundtrack",
+    "Horror": "psychological horror soundtrack, unsettling dissonance",
+    "Rock": "melodic rock, live band",
+    "Metal": "symphonic metal, heavy riffs",
+    "Pop": "modern melodic pop",
+    "Ballada": "intimate acoustic ballad",
+    "Hip-hop": "hip hop, deep groove",
+    "Jazz": "noir jazz, small ensemble",
+    "Synthwave": "synthwave, retro analogue synthesizers",
+    "Elektronika": "melodic electronic, cinematic electronica",
+    "Lo-fi": "lo-fi chill beats",
+    "Klasyczna": "classical chamber music",
+    "Własny opis": "",
+}
+MOOD = dict(
+    zip(
+        [
+            "Napięcie",
+            "Tajemnica",
+            "Groza",
+            "Melancholia",
+            "Spokój",
+            "Nadzieja",
+            "Triumf",
+            "Radość",
+            "Tęsknota",
+            "Gniew",
+            "Dowolny",
+        ],
+        [
+            "tense, suspenseful",
+            "mysterious, hypnotic",
+            "ominous, terrifying",
+            "melancholic, bittersweet",
+            "peaceful, serene",
+            "hopeful, luminous",
+            "triumphant, heroic",
+            "playful, joyful",
+            "yearning, wistful",
+            "furious, aggressive",
+            "",
+        ],
+    )
+)
+SOUNDS = dict(
+    zip(
+        [
+            "Wiolonczela",
+            "Skrzypce",
+            "Fortepian",
+            "Harfa",
+            "Flet",
+            "Duduk",
+            "Lira korbowa",
+            "Lutnia",
+            "Gitara akustyczna",
+            "Gitara elektryczna",
+            "Kontrabas",
+            "Organy",
+            "Rogi",
+            "Dzwony",
+            "Pozytywka",
+            "Syntezator",
+            "Smyczki",
+            "Dron basowy",
+            "Bez wskazania",
+        ],
+        [
+            "bowed cello",
+            "solo violin",
+            "felt piano",
+            "harp",
+            "wooden flute",
+            "duduk",
+            "hurdy-gurdy",
+            "lute",
+            "acoustic guitar",
+            "electric guitar",
+            "double bass",
+            "pipe organ",
+            "french horns",
+            "tolling bells",
+            "music box",
+            "analogue synthesizer",
+            "layered strings",
+            "deep bass drone",
+            "",
+        ],
+    )
+)
+RHYTHM = {
+    "Bębny wojenne": "deep taiko war drums",
+    "Bębny obręczowe": "frame drums",
+    "Puls serca": "heartbeat pulse",
+    "Marsz": "marching snare",
+    "Perkusja rockowa": "live rock drums",
+    "Elektroniczny": "electronic beat",
+    "Subtelny": "subtle hand percussion",
+    "Bez perkusji": "beatless, no percussion",
+    "Dowolny": "",
+}
+VOICE = {
+    "Instrumentalny": "instrumental",
+    "Wokaliza": "wordless ethereal vocalise",
+    "Chór bez słów": "wordless choir",
+    "Śpiew kobiecy": "female singing",
+    "Śpiew męski": "male singing",
+    "Duet": "male and female duet",
+    "Rap": "rhythmic rap vocals",
+}
+FORMS = {
+    "Narastanie": "slow build, rising intensity, dramatic climax",
+    "Spokojny rozwój": "gentle evolving theme, melodic variations",
+    "Kontrast": "quiet verses, powerful contrasting refrain",
+    "Stały puls": "persistent ostinato, steady driving pulse",
+}
+
+
+def slider(default, lo, hi, step=1, tip=""):
+    return (
+        "INT" if isinstance(default, int) else "FLOAT",
+        dict(default=default, min=lo, max=hi, step=step, display="slider", tooltip=tip),
+    )
+
+
+def choice(options, default=None):
+    return (list(options), {"default": default or next(iter(options))})
+
+
+def box(tip):
+    return (
+        "STRING",
+        dict(default="", multiline=True, dynamicPrompts=False, tooltip=tip),
+    )
+
+
+def structure(text, voice, seconds):
+    text = text.strip().replace("\r", "")
+    if voice in list(VOICE)[:3]:
+        body = "[instrumental]" if voice == "Instrumentalny" else "[chorus]"
+        sections = ["[intro]", body]
+        for i in range(max(0, round(seconds / 40) - 1)):
+            sections.extend(["[bridge]" if i % 3 == 2 else "[interlude]", body])
+        sections.append("[outro]")
+        return "\n\n".join(sections)
+    if not text:
+        raise ValueError(
+            "Wpisz słowa piosenki w polu tekst albo wybierz tryb Instrumentalny."
+        )
+    if re.search(r"(?m)^\s*\[[^\]\n]+\]", text):
+        return text
+    parts = re.split(r"\n[ \t]*\n+", text)
+    tags = ["[verse]", "[chorus]", "[verse]", "[chorus]", "[bridge]", "[chorus]"]
+    return "\n\n".join(
+        ["[intro]"]
+        + [tags[i % 6] + "\n" + p.strip() for i, p in enumerate(parts)]
+        + ["[outro]"]
+    )
+
+
+class Kompozytor:
+    CATEGORY = "Muzyka / YuE2"
+    FUNCTION = "compose"
+    RETURN_TYPES = ("STRING", "STRING", "FLOAT", "INT", "INT", "STRING")
+    RETURN_NAMES = ("styl", "sekcje", "limit_s", "melodia", "wykonanie", "plan")
+    DESCRIPTION = "Wybierz brzmienie i tempo. Dla śpiewu wpisz tekst. Melodia i wykonanie mają oddzielne numery."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "styl": choice(STYLE),
+                "charakter": choice(MOOD),
+                "prowadzi": choice(SOUNDS),
+                "towarzyszy": choice(SOUNDS, "Smyczki"),
+                "rytm": choice(RHYTHM),
+                "przebieg": choice(FORMS),
+                "wokal": choice(VOICE),
+                "tempo_BPM": slider(90, 40, 210),
+                "limit_sekund": slider(
+                    180,
+                    20,
+                    900,
+                    5,
+                    "Górna granica. 180 = 3 min, 300 = 5 min. Model może skończyć wcześniej.",
+                ),
+                "energia": slider(6, 1, 10),
+                "melodia": (
+                    "INT",
+                    dict(
+                        default=17641,
+                        min=0,
+                        max=2147483647,
+                        control_after_generate=False,
+                    ),
+                ),
+                "wykonanie": (
+                    "INT",
+                    dict(
+                        default=9383,
+                        min=0,
+                        max=2147483647,
+                        control_after_generate=False,
+                    ),
+                ),
+                "opis": box("Dodatkowe wskazówki brzmieniowe, najlepiej po angielsku."),
+                "tekst": box(
+                    "Wpisz słowa piosenki. Oddziel zwrotkę i refren pustą linią lub stosuj [verse], [chorus], [outro]. W trybie bez słów to pole jest pomijane."
+                ),
+            }
+        }
+
+    def compose(
+        self,
+        styl,
+        charakter,
+        prowadzi,
+        towarzyszy,
+        rytm,
+        przebieg,
+        wokal,
+        tempo_BPM,
+        limit_sekund,
+        energia,
+        melodia,
+        wykonanie,
+        opis,
+        tekst,
+    ):
+        feel = [
+            "very quiet, sparse",
+            "restrained",
+            "moderate energy",
+            "powerful",
+            "explosive, high energy",
+        ][(energia - 1) // 2]
+        form = structure(tekst, wokal, limit_sekund)
+        tags = [
+            VOICE[wokal],
+            STYLE[styl],
+            MOOD[charakter],
+            SOUNDS[prowadzi],
+            SOUNDS[towarzyszy],
+            RHYTHM[rytm],
+            FORMS[przebieg],
+            feel,
+            f"{tempo_BPM} BPM",
+            opis.strip(),
+        ]
+        style = ", ".join(dict.fromkeys(t for t in tags if t))
+        note = (
+            "\nTekst pominięty w trybie bez słów."
+            if tekst.strip() and wokal in list(VOICE)[:3]
+            else ""
+        )
+        return (
+            style,
+            form,
+            float(limit_sekund),
+            melodia,
+            wykonanie,
+            f"{styl} • {tempo_BPM} BPM • do {limit_sekund // 60}:{limit_sekund % 60:02}\n{style}\n\n{form}"
+            + note,
+        )
+
+
+class Mikser:
+    CATEGORY = "Muzyka / YuE2"
+    FUNCTION = "mix"
+    RETURN_TYPES = ("AUDIO",)
+    RETURN_NAMES = ("nagranie",)
+    DESCRIPTION = "Korekcja barwy i przestrzeni po renderze. Regulacja całego nagrania, bez rozdzielania instrumentów."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "audio": ("AUDIO",),
+                "bas_dB": slider(0, -12, 12),
+                "jasnosc_dB": slider(0, -12, 12),
+                "stereo_proc": slider(100, 0, 180, 5),
+                "przestrzen_proc": slider(0, 0, 60),
+                "glosnosc_dB": slider(0, -24, 12),
+                "koniec": choice(["Oryginał", "Wybrzmienie", "Pętla"]),
+                "przejscie_s": slider(
+                    2.0,
+                    0.1,
+                    10.0,
+                    0.1,
+                    "W pętli nakłada początek na koniec i skraca utwór o ten czas.",
+                ),
+            }
+        }
+
+    def mix(
+        self,
+        audio,
+        bas_dB,
+        jasnosc_dB,
+        stereo_proc,
+        przestrzen_proc,
+        glosnosc_dB,
+        koniec,
+        przejscie_s,
+    ):
+        if (bas_dB, jasnosc_dB, stereo_proc, przestrzen_proc, glosnosc_dB, koniec) == (
+            0,
+            0,
+            100,
+            0,
+            0,
+            "Oryginał",
+        ):
+            return (audio,)
+        rate = int(audio["sample_rate"])
+        x = audio["waveform"].detach().float().cpu().numpy().copy()
+        if x.ndim != 3 or x.shape[-1] < 4 or rate < 1:
+            raise ValueError("Potrzebne jest nagranie audio.")
+        for db, cut, mode in [(bas_dB, 160, "lowpass"), (jasnosc_dB, 4200, "highpass")]:
+            if db:
+                sos = butter(
+                    1, min(cut, rate * 0.44), btype=mode, fs=rate, output="sos"
+                ).astype("float32")
+                x += (10 ** (db / 20) - 1) * sosfilt(sos, x, axis=-1)
+        if x.shape[1] == 2 and stereo_proc != 100:
+            mid = x.mean(axis=1, keepdims=True)
+            x = mid + (x - mid) * (stereo_proc / 100)
+        if przestrzen_proc:
+            dry = x.copy()
+            for i, delay in enumerate(
+                (
+                    0.029,
+                    0.043,
+                    0.071,
+                    0.089,
+                    0.101,
+                    0.137,
+                    0.171,
+                    0.213,
+                    0.269,
+                    0.347,
+                    0.419,
+                    0.53,
+                )
+            ):
+                n = max(1, round(rate * delay))
+                if n < x.shape[-1]:
+                    tap = dry[:, ::-1, :-n] if i % 2 else dry[:, :, :-n]
+                    x[:, :, n:] += tap * (przestrzen_proc * 0.0035 * 0.83**i)
+        n = min(max(2, round(rate * przejscie_s)), x.shape[-1] // 2)
+        theta = np.linspace(0, np.pi / 2, n, dtype=np.float32)
+        if koniec == "Pętla":
+            x[:, :, -n:] = x[:, :, -n:] * np.cos(theta) + x[:, :, :n] * np.sin(theta)
+            x = x[:, :, n:].copy()
+        elif koniec == "Wybrzmienie":
+            x[:, :, -n:] *= np.cos(theta) ** 2
+        x *= 10 ** (glosnosc_dB / 20)
+        x /= np.maximum(1, np.max(np.abs(x), axis=(1, 2), keepdims=True) / 0.98)
+        return ({**audio, "waveform": torch.from_numpy(x)},)
+
+
+NODE_CLASS_MAPPINGS = {"PLKompozytorYuE2": Kompozytor, "PLMikserYuE2": Mikser}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "PLKompozytorYuE2": "Kompozytor • YuE2",
+    "PLMikserYuE2": "Mikser • YuE2",
+}
+WEB_DIRECTORY = "./web"

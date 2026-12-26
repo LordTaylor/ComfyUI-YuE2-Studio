@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YuE2 • Studio</title>
+  <link rel="stylesheet" href="studio.css" />
+  <header>
+    <div class="brand">
+      <svg
+        width="35"
+        height="34"
+        viewBox="0 0 35 34"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="4"
+        stroke-linecap="round"
+      >
+        <path d="M3 15v4M10 8v17M17 3v28M24 12v10M31 15v4" />
+      </svg>
+      YuE2 <span>Studio</span>
+    </div>
+    <input
+      id="title"
+      value="Nocna wyprawa"
+      aria-label="Nazwa projektu"
+      maxlength="70"
+    />
+    <nav>
+      <button id="open" disabled>Otwórz</button
+      ><button id="save" disabled>Zapisz projekt</button
+      ><button class="mint" id="export">↓ Eksport WAV</button>
+    </nav>
+  </header>
+  <main>
+    <aside>
+      <h2>Kompozytor <small id="status">Łączenie…</small></h2>
+      <section id="controls"></section>
+      <div class="pair">
+        <button id="reroll">↻ Nowa melodia</button
+        ><button id="arrange">↻ Wykonanie</button>
+      </div>
+      <button class="mint big" id="generate" disabled>✦ Generuj z YuE2</button>
+      <button id="detach" hidden>Przestań czekać (render trwa dalej)</button>
+      <div id="progress" role="status">
+        Wygenerowane nagranie pojawi się na osobnej ścieżce.
+      </div>
+    </aside>
+    <article>
+      <div class="bar">
+        <h2>Motyw</h2>
+        <div class="seg">
+          <button id="auto" aria-pressed="true">Automatyczny</button
+          ><button id="manual" aria-pressed="false">Moja melodia</button>
+        </div>
+        <button id="undo">Cofnij</button><button id="clear">Wyczyść</button
+        ><button id="print">＋ Na ścieżkę</button
+        ><button id="hear">▷ Odsłuch</button>
+      </div>
+      <div id="roll" aria-label="Edytor melodii"></div>
+      <div class="help">
+        <span id="modeHelp"
+          >Kliknij siatkę, żeby przejść na własną melodię.</span
+        ><span>2 takty · 4/4 · 1/16</span>
+      </div>
+      <div class="bar mix">
+        <h2>Ścieżki</h2>
+        <button id="play" class="mint">▶ Graj</button
+        ><button id="stop">■ Stop</button
+        ><button id="loop" aria-pressed="false">↻ Pętla</button
+        ><output id="time">0:00.0</output
+        ><button id="import">＋ Dodaj audio</button>
+      </div>
+      <div id="timeline">
+        <div id="scale"></div>
+        <div id="tracks"></div>
+        <div id="playhead"></div>
+      </div>
+      <div class="help">
+        <span
+          >Przeciągnij nagranie, żeby przesunąć je w czasie. Kliknij linijkę,
+          żeby odsłuchać od wybranego miejsca.</span
+        >
+      </div>
+      <section id="inspector" hidden>
+        <h3 id="active"></h3>
+        <div id="params"></div>
+      </section>
+      <p id="message" role="status"></p>
+    </article>
+  </main>
+  <input type="file" id="files" accept="audio/*" multiple hidden />
+  <input type="file" id="project" accept=".yue2" hidden />
+  <script type="module" src="studio.mjs"></script>
+</html>
