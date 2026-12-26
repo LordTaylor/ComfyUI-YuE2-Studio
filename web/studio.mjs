@@ -1,4 +1,14 @@
-import { graph, wav, pitches } from "./music.mjs";
+import {
+  graph,
+  wav,
+  pitches,
+  soundScenes,
+  readSounds,
+  describeSounds,
+  matchesScene,
+  toggleScene,
+  chooseSounds,
+} from "./music.mjs";
 const $ = (id) => document.getElementById(id);
 const make = (tag, text = "") => {
   let e = document.createElement(tag);
@@ -66,13 +76,52 @@ function controls(schema) {
       f.placeholder =
         name === "tekst"
           ? "Wybierz śpiew. Oddziel refren pustą linią."
-          : "Np. low strings, distant bells, slow crescendo";
+          : "Wybierz kafelki lub wpisz własny opis.";
     }
     f.id = name;
     f.value = opt.default;
     f.title = opt.tooltip || "";
-    l.append(f);
-    $("controls").append(l);
+    if (name === "opis") {
+      const section = make("div");
+      section.id = "sound-picker";
+      const title = make("div");
+      l.htmlFor = f.id;
+      const more = make("button", "Wszystkie kafelki");
+      more.id = "sounds";
+      more.setAttribute("aria-haspopup", "dialog");
+      title.append(l, more);
+      const presets = make("div");
+      presets.className = "scenes";
+      const setDescription = (value) => {
+        f.value = value;
+        f.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      more.onclick = () => chooseSounds(f.value, setDescription);
+      for (const scene of soundScenes) {
+        const b = make("button", scene.label);
+        b.title = scene.hint;
+        b.onclick = () => {
+          const { selected, custom } = readSounds(f.value);
+          toggleScene(selected, scene);
+          setDescription(describeSounds(custom, selected));
+        };
+        presets.append(b);
+      }
+      f.oninput = () => {
+        const { selected } = readSounds(f.value);
+        soundScenes.forEach((s, i) =>
+          presets.children[i].setAttribute(
+            "aria-pressed",
+            String(matchesScene(s, selected)),
+          ),
+        );
+      };
+      section.append(title, presets, f);
+      $("controls").append(section);
+    } else {
+      l.append(f);
+      $("controls").append(l);
+    }
   });
   fields.wokal.onchange = () =>
     (fields.tekst.disabled = fields.wokal.selectedIndex < 3);
@@ -665,6 +714,7 @@ $("project").onchange = guard(async () => {
   Object.entries(fields).forEach(([k, f]) => (f.value = m.settings[k]));
   fields.wokal.onchange();
   fields.limit_sekund.oninput();
+  fields.opis.oninput();
   tracks = restored;
   selected = tracks.at(-1);
   redraw();
@@ -760,6 +810,7 @@ try {
     fields.wokal.onchange();
     fields.limit_sekund.oninput();
   }
+  fields.opis.oninput();
   $("open").disabled = $("save").disabled = $("generate").disabled = false;
   $("status").textContent = "● ComfyUI";
 } catch (e) {

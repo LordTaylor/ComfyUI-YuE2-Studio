@@ -1,3 +1,4 @@
+import { chooseSounds } from "./music.mjs";
 import { app } from "../../scripts/app.js";
 
 app.registerExtension({
@@ -6,6 +7,15 @@ app.registerExtension({
     if (node.comfyClass !== "PLKompozytorYuE2") return;
     const action = (name, callback) =>
       node.addWidget("button", name, null, callback, { serialize: false });
+    action("▦   Wybierz brzmienie", () => {
+      const field = node.widgets.find((w) => w.name === "opis");
+      chooseSounds(field.value, (value) => {
+        field.value = value;
+        field.callback?.(value);
+        node.graph?.change();
+        node.setDirtyCanvas(true);
+      });
+    });
     action("♫   Nowa melodia", () => {
       const field = node.widgets.find((w) => w.name === "melodia");
       field.value = crypto.getRandomValues(new Uint32Array(1))[0] % 2147483648;

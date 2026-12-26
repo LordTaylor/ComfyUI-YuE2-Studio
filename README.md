@@ -15,6 +15,17 @@ Dwa polskie węzły ComfyUI i przeglądarkowy mini DAW do pisania motywów, gene
 - **Nowa melodia** zmienia numer kompozycji w trybie automatycznym. Zmień tylko **wykonanie**, by zachować tę samą partyturę przy niezmienionych pozostałych ustawieniach.
 - Uruchom workflow, aby przepuścić wynik przez **Mikser** z korekcją, pogłosem, szerokością stereo i zakończeniem. Opcja **Pętla** nakłada początek na koniec i skraca nagranie o czas przejścia, maksymalnie o połowę. Sprawdź rytm łączenia na słuch.
 
+## Brzmienie z kafelków
+
+W węźle **Kompozytor • YuE2** kliknij **Wybierz brzmienie**. W studiu przy polu **Opis brzmienia** znajdziesz cztery gotowe sceny oraz przycisk **Wszystkie kafelki**.
+
+1. Wypróbuj **Walkę z bossem**. Kafelki podświetlą wybraną barwę, przestrzeń, ruch, warstwy i akcenty. Scena zmienia tylko opis brzmienia. Styl, głos, tempo i pozostałe pola ustawiasz osobno.
+2. Dołóż **Mroczny korytarz**. Obie sceny połączą się w jeden opis. Możesz wybierać kilka kafelków z każdej grupy. Powtórzone składniki trafią do opisu tylko raz. W sekcji **Moja kompozycja** kliknij składnik, żeby go usunąć. Ponowne kliknięcie całej zaznaczonej sceny usuwa wszystkie jej składniki, także wspólne z innymi zestawami.
+3. Opcjonalnie kliknij **Zapisz zestaw** i nadaj mu nazwę. **Moje zestawy** przechowują same kafelki w tej przeglądarce pod bieżącym adresem serwera. Można je łączyć tak jak sceny. Zapisany zestaw zostaje także po anulowaniu zmian opisu.
+4. Sprawdź angielski podgląd i kliknij **Zastosuj**. Skróty scen na pasku bocznym działają od razu. Projekt i workflow przechowują pełny opis. YuE2 interpretuje go jako wskazówki do jednego wykonania. Aby niezależnie regulować głośność różnych brzmień, wygeneruj je na osobnych ścieżkach.
+
+Opis można edytować ręcznie. Oddzielaj frazy przecinkami. Po ponownym otwarciu projektu lub workflow studio rozpoznaje jako kafelki frazy dokładnie odpowiadające podpowiedziom po angielsku. **Wyczyść kafelki** usuwa te frazy i zostawia pozostały tekst.
+
 ## Studio
 
 Przycisk **Otwórz studio** przenosi ustawienia Kompozytora do osobnej karty. Możesz też otworzyć ścieżkę `/extensions/ComfyUI-YuE2-Studio/studio.html` na tym samym serwerze. Studio wysyła własny graf do kolejki ComfyUI. Zmiany w studiu nie aktualizują otwartego workflow i nie używają jego Miksera.
