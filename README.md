@@ -17,14 +17,25 @@ Dwa polskie węzły ComfyUI i przeglądarkowy mini DAW do pisania motywów, gene
 
 ## Brzmienie z kafelków
 
-W węźle **Kompozytor • YuE2** kliknij **Wybierz brzmienie**. W studiu przy polu **Opis brzmienia** znajdziesz cztery gotowe sceny oraz przycisk **Wszystkie kafelki**.
+W węźle **Kompozytor • YuE2** kliknij **Wybierz brzmienie**. W studiu przy polu **Opis brzmienia** znajdziesz cztery gotowe sceny oraz przyciski **Kafelki** i **Słowa kluczowe**.
 
 1. Wypróbuj **Walkę z bossem**. Kafelki podświetlą wybraną barwę, przestrzeń, ruch, warstwy i akcenty. Scena zmienia tylko opis brzmienia. Styl, głos, tempo i pozostałe pola ustawiasz osobno.
 2. Dołóż **Mroczny korytarz**. Obie sceny połączą się w jeden opis. Możesz wybierać kilka kafelków z każdej grupy. Powtórzone składniki trafią do opisu tylko raz. W sekcji **Moja kompozycja** kliknij składnik, żeby go usunąć. Ponowne kliknięcie całej zaznaczonej sceny usuwa wszystkie jej składniki, także wspólne z innymi zestawami.
 3. Opcjonalnie kliknij **Zapisz zestaw** i nadaj mu nazwę. **Moje zestawy** przechowują same kafelki w tej przeglądarce pod bieżącym adresem serwera. Można je łączyć tak jak sceny. Zapisany zestaw zostaje także po anulowaniu zmian opisu.
 4. Sprawdź angielski podgląd i kliknij **Zastosuj**. Skróty scen na pasku bocznym działają od razu. Projekt i workflow przechowują pełny opis. YuE2 interpretuje go jako wskazówki do jednego wykonania. Aby niezależnie regulować głośność różnych brzmień, wygeneruj je na osobnych ścieżkach.
 
-Opis można edytować ręcznie. Oddzielaj frazy przecinkami. Po ponownym otwarciu projektu lub workflow studio rozpoznaje jako kafelki frazy dokładnie odpowiadające podpowiedziom po angielsku. **Wyczyść kafelki** usuwa te frazy i zostawia pozostały tekst.
+Opis można edytować ręcznie. Oddzielaj frazy przecinkami. Po ponownym otwarciu projektu lub workflow studio rozpoznaje jako kafelki frazy dokładnie odpowiadające podpowiedziom po angielsku. **Wyczyść cały wybór** usuwa te frazy i zostawia pozostały tekst.
+
+## Dwa sposoby komponowania
+
+W oknie **Wybierz brzmienie** przełączaj się między trybami **Szybki** i **Słowa kluczowe**. Używają jednej kompozycji. W trybie szybkim dodajesz sceny i kafelki do całego utworu. W drugim masz 92 hasła z polskimi podpowiedziami i angielskimi odpowiednikami. Zapisane zestawy znajdziesz w trybie szybkim.
+
+1. Wybierz **Cały utwór**, **Wstęp**, **Rozwinięcie** lub **Finał**. Każdy wybór dotyczy wskazanej części. Możesz użyć tej samej frazy w różnych częściach.
+2. Przejrzyj kategorie lub wyszukaj hasło po polsku albo po angielsku. Możesz też wpisać listę, np. `harfa, tremolo, synkopy`. Gdy każde hasło pasuje do jednej pozycji, kliknij **Dodaj** albo naciśnij Enter. Pozostałe wskazówki wpisz bezpośrednio w polu opisu.
+3. Wypróbuj **Przykład · Mroczna wyprawa**. We wstępie gra wiolonczela, w rozwinięciu dochodzą drżące smyczki i bębny taiko, a w finale wraca początkowy temat i wybrzmiewa ostatnia nuta.
+4. Odłącz pojedyncze składniki w **Mojej kompozycji**. Przycisk obok wyszukiwarki czyści tylko wybraną część. **Usuń ogólne** zachowuje hasła wstępu, rozwinięcia i finału. **Wyczyść cały wybór** obejmuje wszystkie części. **Zapisz zestaw** zapamięta również podział na części. Kliknij **Zastosuj**, aby zatwierdzić opis.
+
+YuE2 dostaje sugestie w jednym opisie stylu. Model sam decyduje o czasie i wykonaniu zmian. Wybór słów nie edytuje partytury ABC, słów piosenki, tempa ani pól instrumentów i głosu. Przy wyborze haseł wokalnych dopasuj pole **Głos** osobno.
 
 ## Studio
 

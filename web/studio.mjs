@@ -86,10 +86,13 @@ function controls(schema) {
       section.id = "sound-picker";
       const title = make("div");
       l.htmlFor = f.id;
-      const more = make("button", "Wszystkie kafelki");
+      const more = make("button", "Kafelki");
       more.id = "sounds";
       more.setAttribute("aria-haspopup", "dialog");
-      title.append(l, more);
+      const words = make("button", "Słowa kluczowe");
+      words.id = "keywords";
+      words.setAttribute("aria-haspopup", "dialog");
+      title.append(l, more, words);
       const presets = make("div");
       presets.className = "scenes";
       const setDescription = (value) => {
@@ -97,6 +100,7 @@ function controls(schema) {
         f.dispatchEvent(new Event("input", { bubbles: true }));
       };
       more.onclick = () => chooseSounds(f.value, setDescription);
+      words.onclick = () => chooseSounds(f.value, setDescription, true);
       for (const scene of soundScenes) {
         const b = make("button", scene.label);
         b.title = scene.hint;

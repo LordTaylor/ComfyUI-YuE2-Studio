@@ -304,11 +304,325 @@ export const soundScenes = [
   phrases: choices.map((choice, i) => groups[i][1][choice][2]),
 }));
 
-const knownSounds = new Map(
-  groups.flatMap(([, tiles]) =>
-    tiles.map(([label, , phrase]) => [phrase, label]),
-  ),
+// YuE2 receives a single Tags string. These natural-language phrases steer
+// the arrangement without injecting section markers into the sung lyrics.
+const parts = [
+  ["Cały utwór", ""],
+  ["Wstęp", "intro with "],
+  ["Rozwinięcie", "main section with "],
+  ["Finał", "outro with "],
+];
+const library = [
+  [
+    "Melodia",
+    [
+      [
+        "Motyw z trzech nut",
+        "Rozpoznawalny krótki temat",
+        "recurring three-note motif",
+      ],
+      [
+        "Melodia w górę",
+        "Każda fraza wspina się wyżej",
+        "ascending melodic phrases",
+      ],
+      [
+        "Opadający motyw",
+        "Melodia schodzi coraz niżej",
+        "descending melodic motif",
+      ],
+      [
+        "Powrót tematu",
+        "Znana melodia w nowej wersji",
+        "varied reprise of the main theme",
+      ],
+      ["Duże skoki", "Odległe od siebie dźwięki", "wide melodic leaps"],
+      ["Małe kroki", "Sąsiednie dźwięki po kolei", "stepwise melody"],
+      [
+        "Melodia w tle",
+        "Druga linia oplata główny temat",
+        "flowing countermelody",
+      ],
+      [
+        "Uparty motyw",
+        "Krótka fraza stale powraca",
+        "insistent melodic ostinato",
+      ],
+    ],
+  ],
+  [
+    "Harmonia",
+    [
+      ["Tonacja molowa", "Ciemniejszy odcień melodii", "minor key harmony"],
+      ["Tonacja durowa", "Jasne, otwarte akordy", "major key harmony"],
+      ["Puste kwinty", "Surowe średniowieczne brzmienie", "open fifths"],
+      [
+        "Stały bas",
+        "Jeden dźwięk pod zmianami akordów",
+        "sustained bass pedal point",
+      ],
+      [
+        "Akordy w zawieszeniu",
+        "Oczekiwanie na rozwiązanie",
+        "unresolved suspended chords",
+      ],
+      [
+        "Tarcie dźwięków",
+        "Bliskie nuty budują niepokój",
+        "dissonant minor seconds",
+      ],
+      ["Dorycka", "Molowy charakter z jaśniejszą nutą", "Dorian mode"],
+      ["Frygijska", "Napięcie już na początku skali", "Phrygian mode"],
+    ],
+  ],
+  [
+    "Rytm i puls",
+    [
+      ["Synkopy", "Akcenty między uderzeniami", "syncopated groove"],
+      ["Puls serca", "Podwójne, głębokie uderzenia", "double heartbeat pulse"],
+      ["Równy galop", "Długi krok i dwa krótkie", "galloping rhythm"],
+      [
+        "Potrójny podział",
+        "Trzy dźwięki na uderzenie",
+        "flowing triplet pulse",
+      ],
+      ["Pół tempa", "Ciężar i więcej miejsca", "half-time feel"],
+      ["Podwójne tempo", "Gęstszy puls bez zmiany BPM", "double-time feel"],
+      ["Marsz", "Równe kroki i werbel", "measured snare drum march"],
+      [
+        "Rytm 3 + 3 + 2",
+        "Nierówne grupy w równym takcie",
+        "3-3-2 rhythmic accents",
+      ],
+    ],
+  ],
+  [
+    "Instrumenty",
+    [
+      [
+        "Wiolonczela solo",
+        "Niski głos na pierwszym planie",
+        "solo bowed cello",
+      ],
+      ["Skrzypce", "Wysoko nad orkiestrą", "soaring violins"],
+      ["Fortepian filcowy", "Miękki, przytłumiony atak", "soft felt piano"],
+      ["Harfa", "Pojedyncze struny i kaskady", "cascading harp arpeggios"],
+      ["Rogi", "Szerokie, bohaterskie wejście", "bold French horn calls"],
+      ["Flet drewniany", "Powietrze między nutami", "breathy wooden flute"],
+      ["Lira korbowa", "Chropowaty folkowy burdon", "raspy hurdy-gurdy drone"],
+      [
+        "Bębny taiko",
+        "Głębokie uderzenia dużych bębnów",
+        "thunderous taiko drums",
+      ],
+    ],
+  ],
+  [
+    "Sposób gry",
+    [
+      ["Pizzicato", "Smyczki szarpane palcami", "plucked pizzicato strings"],
+      ["Tremolo", "Szybkie drżenie smyczków", "tremolo strings"],
+      ["Legato", "Nutę płynnie łączysz z następną", "smooth legato phrasing"],
+      ["Staccato", "Krótkie, oddzielone nuty", "short detached staccato notes"],
+      ["Glissando", "Płynny ślizg między nutami", "sliding glissando"],
+      ["Flagolet", "Szklisty, lekki ton struny", "glassy string harmonics"],
+      ["Arpeggio", "Akord grany nuta po nucie", "rolling broken chords"],
+      [
+        "Werbel szczotkami",
+        "Szelest zamiast mocnego ataku",
+        "brushed snare drum",
+      ],
+    ],
+  ],
+  [
+    "Dynamika",
+    [
+      [
+        "Z ciszy",
+        "Pierwsze dźwięki ledwo słyszalne",
+        "gradual fade in from silence",
+      ],
+      ["Narastanie", "Coraz głośniej i szerzej", "slow orchestral crescendo"],
+      [
+        "Nagłe uderzenie",
+        "Krótki wybuch energii",
+        "sudden explosive musical hit",
+      ],
+      [
+        "Cisza przed ciosem",
+        "Pauza podkreśla mocne wejście",
+        "dramatic pause before impact",
+      ],
+      ["Stopniowo ciszej", "Energia powoli opada", "gradual diminuendo"],
+      [
+        "Fale napięcia",
+        "Kolejne przypływy energii",
+        "waves of tension and release",
+      ],
+      [
+        "Szept i huk",
+        "Duży kontrast głośności",
+        "extreme quiet to loud contrasts",
+      ],
+      [
+        "Stały żar",
+        "Napięcie bez dużych skoków",
+        "steady restrained intensity",
+      ],
+    ],
+  ],
+  [
+    "Elektronika",
+    [
+      ["Subbas", "Niski, niemal fizyczny puls", "deep pulsing sub bass"],
+      [
+        "Analogowa mgła",
+        "Miękkie tło z syntezatora",
+        "warm analogue synth pads",
+      ],
+      ["Metaliczne echa", "Zimne, dźwięczne odbicia", "metallic echoes"],
+      [
+        "Ziarnisty obłok",
+        "Drobne fragmenty unoszą się w tle",
+        "granular ambient textures",
+      ],
+      ["Przesterowany bas", "Ostry, brudny dół", "overdriven synth bass"],
+      ["Szum taśmy", "Delikatne analogowe tło", "subtle tape hiss"],
+      ["Połamany beat", "Urwane impulsy i powtórki", "glitchy chopped beats"],
+      [
+        "Pulsujący filtr",
+        "Barwa otwiera się i zamyka",
+        "rhythmic filter sweeps",
+      ],
+    ],
+  ],
+  [
+    "Głos",
+    [
+      ["Chór bez słów", "Długie samogłoski", "wordless sustained choir"],
+      ["Szept", "Głos bardzo blisko mikrofonu", "close whispered vocals"],
+      ["Głęboki bas", "Niski, rezonujący śpiew", "deep resonant bass vocals"],
+      ["Jasny sopran", "Wysoka, czysta linia", "clear soaring soprano"],
+      ["Śpiew unisono", "Kilka głosów, jedna melodia", "unison group singing"],
+      [
+        "Odpowiedź chóru",
+        "Chór powtarza frazę solisty",
+        "choir answering the soloist",
+      ],
+      [
+        "Głos z oddali",
+        "Wokal cofnięty w głąb sceny",
+        "distant reverberant vocals",
+      ],
+      ["Harmonie wokalne", "Głosy tworzą akordy", "stacked vocal harmonies"],
+    ],
+  ],
+  [
+    "Przejścia",
+    [
+      ["Wchodzą bębny", "Do melodii dołącza rytm", "gradual drum entrance"],
+      [
+        "Zostaje solista",
+        "Reszta zespołu milknie",
+        "stripped back solo passage",
+      ],
+      ["Zmiana tonacji", "Temat przenosi się wyżej", "upward key change"],
+      [
+        "Most perkusyjny",
+        "Krótka fraza łączy części",
+        "transitional drum fill",
+      ],
+      [
+        "Rozwiązanie",
+        "Napięcie ustępuje na ostatnim akordzie",
+        "resolving tonic cadence",
+      ],
+      [
+        "Urwane zakończenie",
+        "Wszystko zatrzymuje się naraz",
+        "abrupt full stop",
+      ],
+      [
+        "Ostatnia nuta",
+        "Długi dźwięk powoli gaśnie",
+        "single long fading note",
+      ],
+      [
+        "Powrót do początku",
+        "Nawiązanie do pierwszych taktów",
+        "return to the opening motif",
+      ],
+    ],
+  ],
+  ["Z kafelków", groups.flatMap(([, tiles]) => tiles)],
+];
+
+const knownSounds = new Map();
+const phaseBySound = new Map();
+for (const [, tiles] of library) {
+  for (const [label, , phrase] of tiles) {
+    parts.forEach(([part, prefix], index) => {
+      knownSounds.set(prefix + phrase, index ? part + " · " + label : label);
+      phaseBySound.set(prefix + phrase, index);
+    });
+  }
+}
+function inOrder(selection) {
+  return [...selection].sort(
+    (a, b) => phaseBySound.get(a) - phaseBySound.get(b),
+  );
+}
+function searchable(text) {
+  return text
+    .toLowerCase()
+    .replaceAll("ł", "l")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+}
+// Prefer an exact Polish name or English phrase over word prefixes.
+// A list can be added in one step only when every item is unambiguous.
+const searchIndex = library.flatMap(([group, tiles]) =>
+  tiles.map((tile) => {
+    const [label, detail, phrase] = tile;
+    const words = searchable([group, label, detail, phrase].join(" ")).split(
+      /[\s,]+/,
+    );
+    // Index common Polish inflections without matching inside unrelated words.
+    if (words.some((w) => w.startsWith("smyczk")))
+      words.push("smyczki", "smyczkow", "smyczkami");
+    if (words.some((w) => w.startsWith("bebn")))
+      words.push("bebny", "bebnow", "bebnami");
+    return {
+      tile,
+      names: [searchable(label), searchable(phrase)],
+      words,
+    };
+  }),
 );
+function findWords(query) {
+  const queries = [
+    ...new Set(
+      searchable(query)
+        .split(/[,;]+/)
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const matches = new Set(),
+    unclear = [];
+  for (const q of queries) {
+    const words = q.split(/\s+/);
+    const exact = searchIndex.filter((x) => x.names.includes(q));
+    const hits = exact.length
+      ? exact
+      : searchIndex.filter((x) =>
+          words.every((w) => x.words.some((token) => token.startsWith(w))),
+        );
+    if (hits.length !== 1) unclear.push(q);
+    for (const entry of hits) matches.add(entry.tile);
+  }
+  return { entries: [...matches], unclear, filtered: !!queries.length };
+}
 export function readSounds(description) {
   const selected = new Set();
   const custom = description
@@ -329,7 +643,7 @@ export function describeSounds(custom, selected) {
     : custom.trimEnd().endsWith(",")
       ? " "
       : ", ";
-  return custom + separator + [...selected].join(", ");
+  return custom + separator + inOrder(selected).join(", ");
 }
 export function matchesScene(scene, selected) {
   return scene.phrases.every((p) => selected.has(p));
@@ -374,8 +688,183 @@ export function loadSets(storage) {
   return sets.sort((a, b) => a.label.localeCompare(b.label, "pl"));
 }
 
+// The quick picker and keyword browser edit one selection. Only the target
+// part changes when navigating, never the active prompt or its custom text.
+function keywordBrowser(container, add, selected, refresh) {
+  let phase = 0,
+    category = 0;
+  const intro = add(container, "div");
+  intro.className = "word-intro";
+  add(
+    intro,
+    "p",
+    "Wybierz część utworu, potem dodaj słowa. To wskazówki dla YuE2. Model sam ustala moment zmian.",
+  );
+  const example = add(intro, "button", "Przykład · Mroczna wyprawa");
+  const demo = {
+    phrases: [
+      "intro with solo bowed cello",
+      "main section with tremolo strings",
+      "main section with thunderous taiko drums",
+      "outro with return to the opening motif",
+      "outro with single long fading note",
+    ],
+  };
+  example.title =
+    "Wiolonczela we wstępie, smyczki i taiko w rozwinięciu, powrót motywu i wybrzmienie w finale.";
+  example.onclick = () => {
+    toggleScene(selected, demo);
+    refresh();
+  };
+  const timeline = add(container, "div");
+  timeline.className = "part-choice";
+  timeline.setAttribute("role", "group");
+  timeline.setAttribute("aria-label", "Część utworu");
+  const stages = parts.map(([part], i) => {
+    const button = add(timeline, "button");
+    const caption = add(button, "strong", part);
+    const count = add(caption, "span");
+    const detail = add(button, "span");
+    button.onclick = () => {
+      phase = i;
+      refresh();
+    };
+    return { button, count, detail };
+  });
+  const tools = add(container, "div");
+  tools.className = "word-tools";
+  const search = add(tools, "input");
+  search.type = "search";
+  search.placeholder = "Szukaj lub wpisz listę, np. harfa, tremolo";
+  search.setAttribute("aria-label", "Szukaj słów kluczowych");
+  search.maxLength = 512;
+  const insert = add(tools, "button");
+  insert.className = "mint";
+  insert.onclick = () => {
+    if (!insert.hidden) {
+      for (const { phrase } of choices) selected.add(parts[phase][1] + phrase);
+      search.value = "";
+      draw();
+      refresh();
+      search.focus();
+    }
+  };
+  const reset = add(tools, "button");
+  reset.onclick = () => {
+    for (const p of selected)
+      if (phaseBySound.get(p) === phase) selected.delete(p);
+    stages[phase].button.focus({ preventScroll: true });
+    refresh();
+  };
+  const browse = add(container, "div");
+  browse.className = "word-browser";
+  const nav = add(browse, "div");
+  nav.className = "word-groups";
+  const dropdown = add(browse, "select");
+  dropdown.setAttribute("aria-label", "Grupa słów kluczowych");
+  const results = add(browse, "div");
+  const heading = add(results, "h3");
+  const grid = add(results, "div");
+  grid.className = "tiles word-grid";
+  function select(index) {
+    category = index;
+    search.value = "";
+    draw();
+  }
+  const placeholder = new Option("Wszystkie grupy");
+  placeholder.disabled = true;
+  dropdown.add(placeholder);
+  library.forEach(([group], i) => {
+    dropdown.add(new Option(group, String(i)));
+    add(nav, "button", group).onclick = () => select(i);
+  });
+  dropdown.onchange = () => select(dropdown.selectedIndex - 1);
+  let choices = [];
+  function draw() {
+    const found = findWords(search.value);
+    const { filtered, unclear } = found;
+    const entries = filtered ? found.entries : library[category][1];
+    insert.hidden = !filtered || unclear.length > 0;
+    insert.textContent = "Dodaj (" + entries.length + ")";
+    dropdown.selectedIndex = filtered ? 0 : category + 1;
+    Array.from(nav.children).forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(!filtered && i === category)),
+    );
+    heading.textContent = filtered
+      ? "Wyniki (" + entries.length + ")"
+      : library[category][0];
+    if (unclear.length && /[,;]/.test(search.value))
+      add(
+        heading,
+        "span",
+        "Doprecyzuj lub wybierz osobno – " + unclear.join(", "),
+      );
+    if (!filtered && library[category][0] === "Głos")
+      add(heading, "span", "Dopasuj też pole „Głos” w Kompozytorze.");
+    grid.replaceChildren();
+    if (!entries.length)
+      add(
+        grid,
+        "p",
+        "Brak pasujących słów. Spróbuj krótszej frazy albo dopisz własny tekst w polu opisu.",
+      );
+    choices = entries.map(([label, detail, phrase]) => {
+      const b = add(grid, "button");
+      add(b, "strong", label);
+      add(b, "span", detail);
+      add(b, "small", phrase);
+      b.onclick = () => {
+        toggleSound(selected, parts[phase][1] + phrase);
+        refresh();
+      };
+      return { b, phrase };
+    });
+    grid.scrollTop = 0;
+    update();
+  }
+  function update() {
+    example.setAttribute("aria-pressed", String(matchesScene(demo, selected)));
+    stages.forEach(({ button, count, detail }, i) => {
+      const labels = [...selected]
+        .filter((p) => phaseBySound.get(p) === i)
+        .map((p) => knownSounds.get(p).split(" · ").at(-1));
+      count.textContent = labels.length;
+      detail.textContent = labels.join(" · ") || "Dodaj słowa";
+      button.title = detail.textContent;
+      button.setAttribute("aria-pressed", String(phase === i));
+      if (phase === i) reset.disabled = !labels.length;
+    });
+    reset.textContent =
+      phase === 0 ? "Usuń ogólne" : "Wyczyść · " + parts[phase][0];
+    reset.title =
+      phase === 0
+        ? "Usuń tylko hasła dla całego utworu. Zachowaj wstęp, rozwinięcie i finał."
+        : "Usuń tylko hasła tej części.";
+    choices.forEach(({ b, phrase }) => {
+      b.setAttribute(
+        "aria-pressed",
+        String(selected.has(parts[phase][1] + phrase)),
+      );
+    });
+  }
+  search.oninput = draw;
+  search.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing && !insert.hidden) {
+      e.preventDefault();
+      insert.click();
+    }
+    if (e.key === "Escape" && search.value) {
+      e.preventDefault();
+      search.value = "";
+      draw();
+    }
+  };
+  draw();
+  return update;
+}
+
 // Isolate the picker from LiteGraph and from Studio's sidebar styles.
-export function chooseSounds(value, apply) {
+export function chooseSounds(value, apply, startWithWords = false) {
   const { custom, selected } = readSounds(value);
   const initial = describeSounds(custom, selected);
   const description = () => {
@@ -402,8 +891,27 @@ export function chooseSounds(value, apply) {
   const close = add(top, "button", "×");
   close.setAttribute("aria-label", "Zamknij");
   close.onclick = () => dialog.close();
-  const body = add(dialog, "div");
-  body.className = "palette-body";
+  const tabs = add(top, "div");
+  close.before(tabs);
+  tabs.className = "seg sound-modes";
+  const fast = add(tabs, "button", "Szybki");
+  const words = add(tabs, "button", "Słowa kluczowe");
+  const scroller = add(dialog, "div");
+  scroller.className = "palette-body";
+  const body = add(scroller, "div");
+  const advanced = add(scroller, "div");
+  advanced.className = "word-pane";
+  function mode(showWords) {
+    body.hidden = showWords;
+    advanced.hidden = !showWords;
+    fast.setAttribute("aria-pressed", String(!showWords));
+    words.setAttribute("aria-pressed", String(showWords));
+    scroller.scrollTop = 0;
+  }
+  fast.onclick = () => mode(false);
+  words.onclick = () => mode(true);
+  mode(startWithWords);
+  const updateWords = keywordBrowser(advanced, add, selected, refresh);
   add(
     body,
     "p",
@@ -482,6 +990,7 @@ export function chooseSounds(value, apply) {
           const buttons = [...savedStates.keys()];
           (buttons[index] ?? buttons.at(-1) ?? close).focus();
         } catch {
+          notice.classList.remove("success");
           notice.textContent = "Nie udało się usunąć zestawu.";
         }
       };
@@ -522,6 +1031,7 @@ export function chooseSounds(value, apply) {
   const notice = add(bottom, "div");
   notice.setAttribute("role", "status");
   save.onclick = () => {
+    notice.classList.remove("success");
     form.hidden = false;
     notice.textContent =
       "Zapiszesz wybrane kafelki w tej przeglądarce, bez własnego tekstu.";
@@ -552,14 +1062,20 @@ export function chooseSounds(value, apply) {
     }
     form.hidden = true;
     name.value = "";
-    notice.textContent = "Zapisano zestaw „" + label + "”.";
+    notice.classList.add("success");
+    notice.textContent =
+      "Zapisano zestaw „" +
+      label +
+      "”." +
+      (body.hidden ? " Znajdziesz go w trybie Szybki." : "");
     renderSets();
     saved.scrollIntoView({ block: "nearest" });
     save.focus();
   };
   const summary = add(bottom, "div", "Opis dla YuE2");
   const preview = add(summary, "div");
-  preview.setAttribute("aria-live", "polite");
+  title.setAttribute("aria-live", "polite");
+  preview.className = "description-preview";
   function showOverflow() {
     hint.hidden =
       list.scrollHeight <= list.clientHeight &&
@@ -569,6 +1085,7 @@ export function chooseSounds(value, apply) {
   resize.observe(list);
   resize.observe(preview);
   function refresh() {
+    updateWords();
     states.forEach((update) => update());
     savedStates.forEach((update) => update());
     title.textContent = "Moja kompozycja (" + selected.size + ")";
@@ -577,7 +1094,7 @@ export function chooseSounds(value, apply) {
     notice.textContent = "";
     const focused = [...list.children].indexOf(shadow.activeElement);
     list.replaceChildren();
-    for (const phrase of selected) {
+    for (const phrase of inOrder(selected)) {
       const label = knownSounds.get(phrase);
       const chip = add(list, "button", label + "  ×");
       chip.setAttribute("aria-label", "Usuń składnik " + label);
@@ -594,7 +1111,7 @@ export function chooseSounds(value, apply) {
   }
   const actions = add(bottom, "div");
   actions.className = "palette-actions";
-  add(actions, "button", "Wyczyść kafelki").onclick = () => {
+  add(actions, "button", "Wyczyść cały wybór").onclick = () => {
     selected.clear();
     refresh();
   };
@@ -604,6 +1121,12 @@ export function chooseSounds(value, apply) {
   done.onclick = () => {
     if (description() !== value) apply(description());
     dialog.close();
+  };
+  dialog.oncancel = (event) => {
+    if (!form.hidden) {
+      event.preventDefault();
+      cancel.click();
+    }
   };
   dialog.onclose = () => {
     resize.disconnect();
