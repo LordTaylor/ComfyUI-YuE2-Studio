@@ -1,0 +1,1086 @@
+{
+  "id": "369375ed-2ccf-45d6-9624-9f1686a8abb2",
+  "revision": 0,
+  "last_node_id": 10,
+  "last_link_id": 26,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PLKompozytorYuE2",
+      "pos": [
+        0,
+        80
+      ],
+      "size": [
+        390,
+        740
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PLKompozytorYuE2"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "styl",
+          "type": "STRING",
+          "links": [
+            20
+          ]
+        },
+        {
+          "name": "sekcje",
+          "type": "STRING",
+          "links": [
+            21
+          ]
+        },
+        {
+          "name": "limit_s",
+          "type": "FLOAT",
+          "links": [
+            24
+          ]
+        },
+        {
+          "name": "melodia",
+          "type": "INT",
+          "links": [
+            22
+          ]
+        },
+        {
+          "name": "wykonanie",
+          "type": "INT",
+          "links": [
+            23
+          ]
+        },
+        {
+          "name": "plan",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "Mroczne fantasy",
+        "Napięcie",
+        "Wiolonczela",
+        "Smyczki",
+        "Bębny wojenne",
+        "Narastanie",
+        "Instrumentalny",
+        90,
+        300,
+        6,
+        17641,
+        9383,
+        "",
+        "",
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "styl": "Mroczne fantasy",
+        "charakter": "Napięcie",
+        "prowadzi": "Wiolonczela",
+        "towarzyszy": "Smyczki",
+        "rytm": "Bębny wojenne",
+        "przebieg": "Narastanie",
+        "wokal": "Instrumentalny",
+        "tempo_BPM": 90,
+        "limit_sekund": 300,
+        "energia": 6,
+        "melodia": 17641,
+        "wykonanie": 9383,
+        "opis": "",
+        "tekst": "",
+        "♫   Nowa melodia": null,
+        "Otwórz studio ↗": null
+      }
+    },
+    {
+      "id": 8,
+      "type": "PLMikserYuE2",
+      "pos": [
+        810,
+        100
+      ],
+      "size": [
+        390,
+        240
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PLMikserYuE2"
+      },
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 25
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nagranie",
+          "type": "AUDIO",
+          "links": [
+            19
+          ]
+        }
+      ],
+      "widgets_values": [
+        0,
+        0,
+        100,
+        0,
+        0,
+        "Oryginał",
+        2
+      ],
+      "widgets_values_named": {
+        "bas_dB": 0,
+        "jasnosc_dB": 0,
+        "stereo_proc": 100,
+        "przestrzen_proc": 0,
+        "glosnosc_dB": 0,
+        "koniec": "Oryginał",
+        "przejscie_s": 2
+      }
+    },
+    {
+      "id": 9,
+      "type": "SaveAudioAdvanced",
+      "pos": [
+        810,
+        520
+      ],
+      "size": [
+        390,
+        240
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 19
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        }
+      ],
+      "title": "Odsłuch • FLAC",
+      "widgets_values": [
+        "audio/YuE2-Studio/Studio",
+        "flac"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "audio/YuE2-Studio/Studio",
+        "format": "flac"
+      }
+    },
+    {
+      "id": 10,
+      "type": "ee49e27f-f727-43f9-9b49-3f7943666960",
+      "pos": [
+        495,
+        100
+      ],
+      "size": [
+        225,
+        220
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "previewExposures": [
+          {
+            "name": "$$canvas-image-preview",
+            "sourceNodeId": "6",
+            "sourcePreviewName": "$$canvas-image-preview"
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "name": "style",
+          "type": "STRING",
+          "widget": {
+            "name": "style"
+          },
+          "link": 20
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "widget": {
+            "name": "lyrics"
+          },
+          "link": 21
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": 22
+        },
+        {
+          "name": "seed_1",
+          "type": "INT",
+          "widget": {
+            "name": "seed_1"
+          },
+          "link": 23
+        },
+        {
+          "name": "max_duration",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_duration"
+          },
+          "link": 24
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "title": "Silnik YuE2",
+      "widgets_values": [
+        "",
+        "",
+        0,
+        0,
+        360,
+        9385
+      ],
+      "widgets_values_named": {
+        "style": "",
+        "lyrics": "",
+        "seed": 0,
+        "seed_1": 0,
+        "max_duration": 360,
+        "seed_2": 9385
+      }
+    }
+  ],
+  "links": [
+    [
+      19,
+      8,
+      0,
+      9,
+      0,
+      "AUDIO"
+    ],
+    [
+      25,
+      10,
+      0,
+      8,
+      0,
+      "AUDIO"
+    ],
+    [
+      20,
+      1,
+      0,
+      10,
+      0,
+      "STRING"
+    ],
+    [
+      21,
+      1,
+      1,
+      10,
+      1,
+      "STRING"
+    ],
+    [
+      22,
+      1,
+      3,
+      10,
+      2,
+      "INT"
+    ],
+    [
+      23,
+      1,
+      4,
+      10,
+      3,
+      "INT"
+    ],
+    [
+      24,
+      1,
+      2,
+      10,
+      4,
+      "FLOAT"
+    ]
+  ],
+  "groups": [],
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "ee49e27f-f727-43f9-9b49-3f7943666960",
+        "version": 1,
+        "state": {
+          "lastGroupId": 0,
+          "lastNodeId": 10,
+          "lastLinkId": 26,
+          "lastRerouteId": 0
+        },
+        "revision": 0,
+        "config": {},
+        "name": "Silnik YuE2",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -188,
+            -74,
+            128,
+            148
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            60,
+            -34,
+            128,
+            68
+          ]
+        },
+        "inputs": [
+          {
+            "id": "de40c924-7905-49a1-b0ea-5b421c5968c5",
+            "name": "style",
+            "type": "STRING",
+            "linkIds": [
+              2,
+              6
+            ],
+            "localized_name": "style",
+            "pos": [
+              51,
+              24
+            ]
+          },
+          {
+            "id": "5389951d-25af-4378-b79b-75048bc421f5",
+            "name": "lyrics",
+            "type": "STRING",
+            "linkIds": [
+              3,
+              7
+            ],
+            "localized_name": "lyrics",
+            "pos": [
+              51,
+              44
+            ]
+          },
+          {
+            "id": "726f0b0e-fe71-44be-9656-82aa28be4ff3",
+            "name": "seed",
+            "type": "INT",
+            "linkIds": [
+              4
+            ],
+            "localized_name": "seed",
+            "pos": [
+              51,
+              64
+            ]
+          },
+          {
+            "id": "bffb03e0-b097-4b21-b3c5-efa6537468a6",
+            "name": "seed_1",
+            "type": "INT",
+            "linkIds": [
+              8
+            ],
+            "localized_name": "seed_1",
+            "pos": [
+              51,
+              84
+            ]
+          },
+          {
+            "id": "9688430b-d737-478e-97bc-c7a1dcf8a9d6",
+            "name": "max_duration",
+            "type": "FLOAT",
+            "linkIds": [
+              10
+            ],
+            "localized_name": "max_duration",
+            "pos": [
+              51,
+              104
+            ]
+          },
+          {
+            "id": "0ed275de-cd7f-461b-8edf-359594a87a07",
+            "name": "seed_2",
+            "type": "INT",
+            "linkIds": [
+              26
+            ],
+            "pos": [
+              0,
+              0
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "c3332aca-de28-44ac-b214-f23b6e7e2fb9",
+            "name": "AUDIO",
+            "type": "AUDIO",
+            "linkIds": [
+              18
+            ],
+            "localized_name": "AUDIO",
+            "pos": [
+              24,
+              24
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 2,
+            "type": "CheckpointLoaderSimple",
+            "pos": [
+              600,
+              60
+            ],
+            "size": [
+              390,
+              240
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "CheckpointLoaderSimple"
+            },
+            "inputs": [],
+            "outputs": [
+              {
+                "localized_name": "MODEL",
+                "name": "MODEL",
+                "type": "MODEL",
+                "links": [
+                  12
+                ]
+              },
+              {
+                "localized_name": "CLIP",
+                "name": "CLIP",
+                "type": "CLIP",
+                "links": [
+                  1,
+                  5
+                ]
+              },
+              {
+                "localized_name": "VAE",
+                "name": "VAE",
+                "type": "VAE",
+                "links": [
+                  17
+                ]
+              }
+            ],
+            "widgets_values": [
+              "yue2_3b_int8_convrot.safetensors"
+            ],
+            "widgets_values_named": {
+              "ckpt_name": "yue2_3b_int8_convrot.safetensors"
+            }
+          },
+          {
+            "id": 3,
+            "type": "YuE2GenerateABC",
+            "pos": [
+              1060,
+              60
+            ],
+            "size": [
+              390,
+              358
+            ],
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "YuE2GenerateABC"
+            },
+            "inputs": [
+              {
+                "localized_name": "clip",
+                "name": "clip",
+                "type": "CLIP",
+                "link": 1
+              },
+              {
+                "localized_name": "style",
+                "name": "style",
+                "type": "STRING",
+                "widget": {
+                  "name": "style"
+                },
+                "link": 2
+              },
+              {
+                "localized_name": "lyrics",
+                "name": "lyrics",
+                "type": "STRING",
+                "widget": {
+                  "name": "lyrics"
+                },
+                "link": 3
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": 4
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "abc",
+                "name": "abc",
+                "type": "STRING",
+                "links": [
+                  9
+                ]
+              }
+            ],
+            "widgets_values": [
+              "",
+              "",
+              0,
+              "fixed",
+              "full",
+              8192,
+              0.7,
+              0.9,
+              30,
+              1.005,
+              100
+            ],
+            "widgets_values_named": {
+              "style": "",
+              "lyrics": "",
+              "seed": 0,
+              "control_after_generate": "fixed",
+              "mode": "full",
+              "max_abc_tokens": 8192,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "top_k": 30,
+              "repetition_penalty": 1.005,
+              "penalty_window": 100
+            }
+          },
+          {
+            "id": 4,
+            "type": "YuE2GenerateMusic",
+            "pos": [
+              1530,
+              60
+            ],
+            "size": [
+              390,
+              432
+            ],
+            "flags": {},
+            "order": 2,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "YuE2GenerateMusic"
+            },
+            "inputs": [
+              {
+                "localized_name": "clip",
+                "name": "clip",
+                "type": "CLIP",
+                "link": 5
+              },
+              {
+                "localized_name": "style",
+                "name": "style",
+                "type": "STRING",
+                "widget": {
+                  "name": "style"
+                },
+                "link": 6
+              },
+              {
+                "localized_name": "lyrics",
+                "name": "lyrics",
+                "type": "STRING",
+                "widget": {
+                  "name": "lyrics"
+                },
+                "link": 7
+              },
+              {
+                "localized_name": "abc",
+                "name": "abc",
+                "type": "STRING",
+                "widget": {
+                  "name": "abc"
+                },
+                "link": 9
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": 8
+              },
+              {
+                "localized_name": "max_duration",
+                "name": "max_duration",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "max_duration"
+                },
+                "link": 10
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "CONDITIONING",
+                "name": "CONDITIONING",
+                "type": "CONDITIONING",
+                "links": [
+                  13,
+                  14
+                ]
+              },
+              {
+                "localized_name": "seconds",
+                "name": "seconds",
+                "type": "FLOAT",
+                "links": [
+                  11
+                ]
+              }
+            ],
+            "widgets_values": [
+              "",
+              "",
+              "",
+              0,
+              "fixed",
+              "full",
+              360,
+              1,
+              0.95,
+              100,
+              1.2,
+              1
+            ],
+            "widgets_values_named": {
+              "style": "",
+              "lyrics": "",
+              "abc": "",
+              "seed": 0,
+              "control_after_generate": "fixed",
+              "mode": "full",
+              "max_duration": 360,
+              "temperature": 1,
+              "top_p": 0.95,
+              "top_k": 100,
+              "repetition_penalty": 1.2,
+              "cfg_scale": 1
+            }
+          },
+          {
+            "id": 5,
+            "type": "EmptyYuE2LatentAudio",
+            "pos": [
+              1980,
+              60
+            ],
+            "size": [
+              390,
+              240
+            ],
+            "flags": {},
+            "order": 3,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "EmptyYuE2LatentAudio"
+            },
+            "inputs": [
+              {
+                "localized_name": "seconds",
+                "name": "seconds",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "seconds"
+                },
+                "link": 11
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "LATENT",
+                "name": "LATENT",
+                "type": "LATENT",
+                "links": [
+                  15
+                ]
+              }
+            ],
+            "widgets_values": [
+              120,
+              1
+            ],
+            "widgets_values_named": {
+              "seconds": 120,
+              "batch_size": 1
+            }
+          },
+          {
+            "id": 6,
+            "type": "KSampler",
+            "pos": [
+              2460,
+              60
+            ],
+            "size": [
+              390,
+              262
+            ],
+            "flags": {},
+            "order": 4,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "KSampler"
+            },
+            "inputs": [
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "MODEL",
+                "link": 12
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": 26
+              },
+              {
+                "localized_name": "positive",
+                "name": "positive",
+                "type": "CONDITIONING",
+                "link": 13
+              },
+              {
+                "localized_name": "negative",
+                "name": "negative",
+                "type": "CONDITIONING",
+                "link": 14
+              },
+              {
+                "localized_name": "latent_image",
+                "name": "latent_image",
+                "type": "LATENT",
+                "link": 15
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "LATENT",
+                "name": "LATENT",
+                "type": "LATENT",
+                "links": [
+                  16
+                ]
+              }
+            ],
+            "widgets_values": [
+              9385,
+              "fixed",
+              32,
+              1,
+              "dpm_2",
+              "sgm_uniform",
+              1
+            ],
+            "widgets_values_named": {
+              "seed": 9385,
+              "control_after_generate": "fixed",
+              "steps": 32,
+              "cfg": 1,
+              "sampler_name": "dpm_2",
+              "scheduler": "sgm_uniform",
+              "denoise": 1
+            }
+          },
+          {
+            "id": 7,
+            "type": "VAEDecodeAudioTiled",
+            "pos": [
+              2920,
+              60
+            ],
+            "size": [
+              390,
+              240
+            ],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "properties": {
+              "Node name for S&R": "VAEDecodeAudioTiled"
+            },
+            "inputs": [
+              {
+                "localized_name": "samples",
+                "name": "samples",
+                "type": "LATENT",
+                "link": 16
+              },
+              {
+                "localized_name": "vae",
+                "name": "vae",
+                "type": "VAE",
+                "link": 17
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "AUDIO",
+                "name": "AUDIO",
+                "type": "AUDIO",
+                "links": [
+                  18
+                ]
+              }
+            ],
+            "widgets_values": [
+              1920,
+              128
+            ],
+            "widgets_values_named": {
+              "tile_size": 1920,
+              "overlap": 128
+            }
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 1,
+            "origin_id": 2,
+            "origin_slot": 1,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "CLIP"
+          },
+          {
+            "id": 5,
+            "origin_id": 2,
+            "origin_slot": 1,
+            "target_id": 4,
+            "target_slot": 0,
+            "type": "CLIP"
+          },
+          {
+            "id": 9,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 4,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 11,
+            "origin_id": 4,
+            "origin_slot": 1,
+            "target_id": 5,
+            "target_slot": 0,
+            "type": "FLOAT"
+          },
+          {
+            "id": 12,
+            "origin_id": 2,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 0,
+            "type": "MODEL"
+          },
+          {
+            "id": 13,
+            "origin_id": 4,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 2,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 14,
+            "origin_id": 4,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 3,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 15,
+            "origin_id": 5,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 4,
+            "type": "LATENT"
+          },
+          {
+            "id": 16,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": 7,
+            "target_slot": 0,
+            "type": "LATENT"
+          },
+          {
+            "id": 17,
+            "origin_id": 2,
+            "origin_slot": 2,
+            "target_id": 7,
+            "target_slot": 1,
+            "type": "VAE"
+          },
+          {
+            "id": 18,
+            "origin_id": 7,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "AUDIO"
+          },
+          {
+            "id": 2,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 6,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 4,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 3,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 3,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 7,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 4,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 4,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 3,
+            "target_slot": 3,
+            "type": "INT"
+          },
+          {
+            "id": 8,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 4,
+            "target_slot": 4,
+            "type": "INT"
+          },
+          {
+            "id": 10,
+            "origin_id": -10,
+            "origin_slot": 4,
+            "target_id": 4,
+            "target_slot": 5,
+            "type": "FLOAT"
+          },
+          {
+            "id": 26,
+            "origin_id": -10,
+            "origin_slot": 5,
+            "target_id": 6,
+            "target_slot": 1,
+            "type": "INT"
+          }
+        ],
+        "extra": {}
+      }
+    ]
+  },
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.92,
+      "offset": [
+        84,
+        32
+      ]
+    },
+    "frontendVersion": "1.61.13"
+  },
+  "version": 0.4
+}
