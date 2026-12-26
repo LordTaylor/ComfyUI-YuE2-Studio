@@ -347,6 +347,9 @@ input[type="range"] {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.embedded #tracks:empty:after {
+  content: "Dodaj audio lub kliknij „Generuj na ścieżkę”";
+}
 #tracks:empty:after {
   content: "Dodaj nagranie lub kliknij „Generuj z YuE2”";
   display: grid;
@@ -949,4 +952,57 @@ input[type="range"] {
     font-size: 12px;
     margin: 6px 0;
   }
+}
+
+.embedded header {
+  height: 58px;
+  padding: 0 16px;
+}
+.embedded .brand {
+  font-size: 20px;
+}
+.embedded main {
+  grid-template-columns: 325px minmax(0, 1fr);
+}
+.embedded aside {
+  min-height: calc(100vh - 58px);
+  padding: 12px 16px;
+}
+.embedded article {
+  padding: 14px 18px;
+}
+.embedded #controls {
+  gap: 6px 10px;
+  margin: 9px 0;
+}
+.embedded label > * {
+  padding: 5px;
+  margin-top: 2px;
+}
+.embedded textarea {
+  min-height: 48px;
+}
+.embedded .bar {
+  gap: 6px;
+}
+.embedded #roll button {
+  min-height: 16px;
+}
+#routing:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  margin: 0 0 10px;
+  padding-top: 10px;
+}
+#route {
+  color: var(--mint);
+  font-size: 13px;
+  margin-right: auto;
+}
+#routing button {
+  font-size: 12px;
+  padding: 6px 10px;
 }
