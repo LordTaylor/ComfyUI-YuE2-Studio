@@ -13,18 +13,37 @@ export const pitches = [
   "^A",
   "B",
 ];
-export function bar(notes) {
+// A held cell extends the preceding note. Old projects have no held cells,
+// so consecutive clicks on the same row still produce separate attacks.
+export function phrase(notes, held = [], start = 0, end = notes.length) {
+  const events = [];
+  for (let i = start; i < end; i++) {
+    const n = notes[i];
+    if (i > start && n === notes[i - 1] && (n === null || held.includes(i)))
+      events.at(-1).length++;
+    else events.push({ n, i, length: 1 });
+  }
+  return events;
+}
+function abcPitch(n) {
+  const pitch = pitches[((n % 12) + 12) % 12];
+  const octave = Math.floor(n / 12);
+  return octave > 0
+    ? pitch.toLowerCase() + "'".repeat(octave - 1)
+    : pitch + ",".repeat(-octave);
+}
+export function bar(notes, held, start, end) {
   return (
-    notes
-      .map((n) =>
-        n === null
-          ? "z"
-          : pitches[n].startsWith("^")
-            ? pitches[n]
-            : "=" + pitches[n],
-      )
-      .join("")
-      .replace(/z+/g, (z) => "z" + z.length) + "|"
+    phrase(notes, held, start, end)
+      .map(({ n, length }) => {
+        if (n === null) return "z" + length;
+        const pitch = abcPitch(n);
+        return (
+          (pitch.startsWith("^") ? pitch : "=" + pitch) +
+          (length > 1 ? length : "")
+        );
+      })
+      .join("") + "|"
   );
 }
 export function score(
@@ -34,16 +53,22 @@ export function score(
   voice = "Instrumentalny",
   text = "",
   flash = null,
+  held = [],
 ) {
   if (!notes.some((n) => n !== null)) throw Error("Zaznacz choć jedną nutę.");
   function measure(start) {
-    if (!flash) return bar(notes.slice(start, start + 16));
+    if (!flash) return bar(notes, held, start, start + 16);
     const half = (pos) =>
       '"' +
       flash.chords[pos / 8] +
       '"' +
-      bar(notes.slice(pos, pos + 8)).slice(0, -1);
-    return half(start) + half(start + 8) + "|";
+      bar(notes, held, pos, pos + 8).slice(0, -1);
+    return (
+      half(start) +
+      (held.includes(start + 8) ? "-" : "") +
+      half(start + 8) +
+      "|"
+    );
   }
   const a = measure(0),
     b = measure(16);
@@ -109,7 +134,9 @@ export function score(
   const last =
     sections.at(-1) === "outro" && !sung.has(sections.length - 1) ? 1 : 0;
   const middle = sections.slice(first ? 1 : 0, sections.length - last);
-  let previous = -1;
+  let previous = -1,
+    previousVoice,
+    previousLine;
   for (let i = 0; i < bars; i++) {
     const idx =
       i < first
@@ -127,17 +154,22 @@ export function score(
       vocal &&
       (sung.has(idx) ||
         !["intro", "outro", "instrumental", "interlude"].includes(section));
-    const melody =
-      !flash?.loop && section === "outro" && i === bars - 1
-        ? (flash
-            ? '"' +
-              flash.chords[0] +
-              '"' +
-              bar([notes.find((n) => n !== null)]).slice(0, -1)
-            : pitches[notes.find((n) => n !== null)]) + "16|"
-        : i % 2
-          ? b
-          : a;
+    const ending = !flash?.loop && section === "outro" && i === bars - 1;
+    // Tie a sustained note across a bar only if the same voice continues.
+    if (i % 2 && held.includes(16) && !ending && previousVoice === sing)
+      lines[previousLine] = lines[previousLine].slice(0, -1) + "-|";
+    previousVoice = sing;
+    previousLine = lines.length + (sing ? 1 : 3);
+    const melody = ending
+      ? (flash
+          ? '"' +
+            flash.chords[0] +
+            '"' +
+            bar([notes.find((n) => n !== null)]).slice(0, -1)
+          : abcPitch(notes.find((n) => n !== null))) + "16|"
+      : i % 2
+        ? b
+        : a;
     lines.push(
       "V: Vocal",
       sing ? melody : "z16|",
@@ -147,7 +179,7 @@ export function score(
   }
   return lines.join("\n");
 }
-export function graph(inputs, notes) {
+export function graph(inputs, notes, held) {
   const node = (class_type, inputs) => ({ class_type, inputs });
   const shared = {
     clip: ["2", 1],
@@ -170,6 +202,8 @@ export function graph(inputs, notes) {
             inputs.limit_sekund,
             inputs.wokal,
             inputs.tekst,
+            null,
+            held,
           )
         : ["3", 0],
       max_duration: ["1", 2],

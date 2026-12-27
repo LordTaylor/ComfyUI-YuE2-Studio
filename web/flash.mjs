@@ -1,4 +1,4 @@
-import { chooseSounds, sectionSounds } from "./music.mjs?v=3";
+import { chooseSounds, sectionSounds } from "./music.mjs?v=4";
 // Four chords, two bars of 4/4. The preview and the score use the same grid.
 const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const presets = [
@@ -75,6 +75,7 @@ export function mountFlash(fields, changed) {
   $("reroll").textContent = "♫ Ułóż motyw";
   $("arrange").textContent = "↻ Nowa wersja";
   $("auto").textContent = "Flash";
+  $("generate").textContent = "✦ Generuj na ścieżkę";
   $("synth").textContent = "Wróć do Flash";
   $("saveHint").querySelector("div").textContent =
     "Zapisz projekt .aceflash przed zmianą grafu. Workflow przechowuje motyw, ustawienia i akordy. Plik .aceflash zachowuje też ścieżki.";
