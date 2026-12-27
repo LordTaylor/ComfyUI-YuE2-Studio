@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>YuE2 • Studio</title>
-  <link rel="stylesheet" href="studio.css?v=2" />
+  <link rel="stylesheet" href="studio.css?v=3" />
   <header>
     <div class="brand">
       <svg
@@ -37,7 +37,7 @@
           <option value="ogg">OGG · Vorbis</option>
           <option value="opus">Opus · 192k</option>
         </select>
-        <button class="mint" id="export">↓ Eksport</button>
+        <button class="mint" id="export">↓ Eksport miksu</button>
       </div>
     </nav>
   </header>
@@ -79,7 +79,11 @@
         ><button id="stop">■ Stop</button
         ><button id="loop" aria-pressed="false">↻ Pętla</button
         ><output id="time">0:00.0</output
-        ><button id="import">＋ Dodaj audio</button>
+        ><button id="stems" title="Pobierz wybrane ścieżki jako osobne pliki">
+          ↓ Ścieżki ZIP
+        </button>
+        <button id="cancelZip" hidden>Anuluj ZIP</button>
+        <button id="import">＋ Dodaj audio</button>
       </div>
       <div id="routing" hidden>
         <span id="route" role="status"></span>
@@ -114,7 +118,29 @@
       </section>
     </article>
   </main>
+  <dialog id="bundle" aria-labelledby="bundle-title">
+    <h2 id="bundle-title">Każda ścieżka w osobnym pliku</h2>
+    <p>
+      Wybierz nagrania do paczki ZIP. Wyciszenie i solo dotyczą tylko miksu.
+    </p>
+    <div class="bar">
+      <button id="pickAll">Wszystkie</button>
+      <button id="pickLive">Słyszalne</button>
+      <label for="bundleFormat">Format</label>
+      <select id="bundleFormat"></select>
+    </div>
+    <div id="clipList"></div>
+    <label class="clip-check"
+      ><input id="align" type="checkbox" />Wyrównaj pliki do wspólnej osi
+      czasu</label
+    >
+    <p id="alignHint"></p>
+    <div class="bar">
+      <button id="cancelBundle">Anuluj</button>
+      <button class="mint" id="saveBundle">Pobierz ZIP</button>
+    </div>
+  </dialog>
   <input type="file" id="files" accept="audio/*" multiple hidden />
   <input type="file" id="project" accept=".yue2" hidden />
-  <script type="module" src="studio.mjs?v=2"></script>
+  <script type="module" src="studio.mjs?v=3"></script>
 </html>

@@ -2,6 +2,14 @@
 
 Edytory muzyki w grafie ComfyUI. **YuE2 Studio** i **ACE Music Studio • V1 Flash** mają wspólną siatkę nut, kafelki, opisy brzmień i montaż nagrań. **Kompozytor** udostępnia parametry YuE2 jako osobne wyjścia, a **Mikser** obrabia sygnał audio z obu modeli.
 
+## Posłuchaj i wybierz brzmienie
+
+W obu edytorach kliknij **Jak to brzmi?**. Porównaj **Krótko, z przerwami** (staccato) i **Płynnie, bez przerw** (legato). Usłyszysz tę samą melodię zagraną na dwa sposoby. Wśród 23 krótkich przykładów znajdziesz też drżenie smyczków, szarpanie strun, akordy i rytmy.
+
+1. Kliknij **▶** przy opisie, by posłuchać. Przykłady gra prosty syntezator w przeglądarce. Odsłuch nie zmienia projektu i nie uruchamia modelu.
+2. Wybierz **Cały utwór**, **Wstęp**, **Rozwinięcie** lub **Finał**. Kliknij tekst kafelka, by dodać brzmienie. Możesz wyszukiwać po polsku, np. „krótko” lub „szarpanie”.
+3. Kliknij **Zastosuj**. Studio dopisze wybrane wskazówki do opisu dla modelu. Rzeczywiste brzmienie i czas zmian zależą od modelu.
+
 ## [ACE Music](https://acemusic.ai) V1 Flash
 
 Otwórz [ACE-Music-Flash.json](workflows/ACE-Music-Flash.json) lub kliknij dwukrotnie puste miejsce w grafie i wyszukaj **ACE Music Studio**. Połącz wyjście AUDIO z mikserem i zapisem dźwięku. Gotowy workflow już zawiera te połączenia. Możesz używać samego Flash bez wag YuE2.
@@ -31,7 +39,7 @@ Na Linux lub macOS można zamiast stałej usługi ustawić `ACE_FLASH_LAUNCHER` 
 
 ## Format zapisu w obu studiach
 
-Wybierz **Format** obok przycisku **Eksport**. Gotowe grafy ACE-Music-Flash i YuE2-Studio zaczynają od FLAC. Edytor dodany ręcznie oraz starsze projekty bez tej opcji otwierają się z WAV. **Zapisz projekt** zachowuje wybór i wszystkie klipy w pliku `.aceflash` albo `.yue2`.
+Wybierz **Format** obok przycisku **Eksport miksu**. Gotowe grafy ACE-Music-Flash i YuE2-Studio zaczynają od FLAC. Edytor dodany ręcznie oraz starsze projekty bez tej opcji otwierają się z WAV. **Zapisz projekt** zachowuje wybór i wszystkie klipy w pliku `.aceflash` albo `.yue2`.
 
 | Format | Zastosowanie |
 | --- | --- |
@@ -41,11 +49,19 @@ Wybierz **Format** obok przycisku **Eksport**. Gotowe grafy ACE-Music-Flash i Yu
 | OGG · Vorbis, jakość 6 | Muzyka w grze |
 | Opus · 192 kb/s | Mniejszy plik do odsłuchu, 48 kHz |
 
-- **Eksport** pobiera słyszalne ścieżki z osi czasu, bez dodatkowego miksera grafu. Studio przygotowuje miks stereo 16 bit / 44,1 kHz i zmniejsza szczyty przekraczające zakres. WAV powstaje w przeglądarce. Pozostałe formaty po potwierdzeniu wysyłają próbki miksu do tego samego ComfyUI. Serwer odsyła plik bez zapisywania go w `input` ani `output`.
+- **Eksport miksu** pobiera słyszalne ścieżki z osi czasu, bez dodatkowego miksera grafu. Studio przygotowuje miks stereo 16 bit / 44,1 kHz i zmniejsza szczyty przekraczające zakres. WAV powstaje w przeglądarce. Pozostałe formaty po potwierdzeniu wysyłają próbki miksu do tego samego ComfyUI. Serwer odsyła plik bez zapisywania go w `input` ani `output`.
 - **Run** zapisuje wyjście grafu w `output`. Węzeł **Zapis audio • Studio** w trybie **Studio** przyjmuje wybór z połączonego edytora, także przez dołączone miksery YuE2. Po wstawieniu innego procesora dźwięku między edytor i zapis tryb **Studio** użyje FLAC. Możesz wskazać inny format w samym węźle. Zmieni to tylko zapis po **Run**. W starszych grafach zastąp dotychczasowy węzeł zapisu nowym, jeśli chcesz powiązać te ustawienia. Żeby przepuścić nagrania z osi czasu przez mikser grafu, najpierw użyj **Wyślij miks do grafu**.
 - **Generuj na ścieżkę** zachowuje oryginalny FLAC. Wybór formatu nie zmienia melodii ani ustawień syntezy.
 - Przy domyślnym limicie wysyłania 100 MiB na serwer zmieści się niecałe 10 minut miksu. Administrator może zwiększyć limit opcją `--max-upload-size 200`. Konwersja miksu w **Eksporcie** obsługuje maksymalnie 15 minut. Lokalny WAV i zapis wygenerowanego audio przez **Run** nie wymagają wysyłania miksu.
 - W API węzeł `PLZapisStudio` przyjmuje `wav`, `flac`, `mp3`, `ogg` lub `opus`. Bez rozpoznanego edytora lub przy bezpośrednim wywołaniu API wartość `Studio` daje FLAC. Węzeł obsługuje mono i stereo. Tak jak przy eksporcie, gdy szczyty przekraczają zakres, zmniejsza głośność całego nagrania na potrzeby zapisu. Przy włączonych metadanych w plikach FLAC, MP3 i Opus umieszcza parametry grafu, które mogą zawierać tekst utworu.
+
+### Eksport osobnych ścieżek
+
+- **↓** obok nazwy ścieżki pobiera tylko ten klip w formacie wybranym u góry. Zachowuje przycięcie, głośność, panoramę, narastanie i zanik. Pomija ciszę przed pozycją klipu. Działa również dla wyciszonej ścieżki.
+- **Ścieżki ZIP** otwiera listę nagrań. Domyślnie zaznaczone są wszystkie, w tym wyciszone. **Słyszalne** wybiera ścieżki zgodnie z przyciskami M i S. W paczce każdy plik ma numer i nazwę. Zatwierdzony format staje się też bieżącym formatem studia.
+- Zaznacz **Wyrównaj pliki do wspólnej osi czasu**, aby w innym programie wstawić wszystkie pliki od 0:00. Początkowa i końcowa cisza odtwarza pozycję klipów do końca najdłużej grającej wybranej ścieżki. Do oddzielnego zapisu krótkich pętli zostaw tę opcję wyłączoną. Do montażu wybierz WAV lub FLAC. Niektóre programy dodają krótkie opóźnienie podczas odczytu MP3.
+- WAV i pakowanie ZIP działają lokalnie. Inne formaty wymagają potwierdzenia wysyłki próbek wybranych ścieżek do ComfyUI. Studio mierzy szczyty przed eksportem kilku plików. Jeśli trzeba, ścisza wszystkie o tyle samo, żeby zachować proporcje. Serwer koduje nagrania kolejno. Limit konwersji dotyczy każdego pliku osobno i uwzględnia dodaną ciszę. **Anuluj ZIP** przerywa przygotowywanie paczki. Wysłane wcześniej próbki mogły już trafić na serwer. Archiwum musi mieć mniej niż 2 GiB i wymaga miejsca w przeglądarce.
+- Eksport obejmuje oddzielne nagrania na osi czasu. Wokal i instrumenty nagrane razem pozostają w jednym pliku.
 
 ## Instalacja YuE2
 
@@ -101,9 +117,9 @@ W starszym grafie przycisk **Otwórz studio** przenosi ustawienia Kompozytora do
 1. Kliknij siatkę, aby włączyć własny motyw. Każda kolumna to jedna szesnastka. Możesz wpisać jeden dźwięk lub pauzę. Ponowne kliknięcie usuwa nutę. **Odsłuch** gra siatkę prostym syntezatorem. **Na ścieżkę** dodaje tę wersję do miksu. W trybie automatycznym YuE2 ignoruje siatkę.
 2. **Generuj na ścieżkę** (w osobnej karcie **Generuj z YuE2**) dodaje całe wykonanie jako nową ścieżkę. Własny motyw jest powtarzany w partyturze z końcowym długim dźwiękiem w sekcji outro. Przy śpiewie motyw trafia do głosu. Partytura ręczna ma maksymalnie 128 taktów, aby zostawić miejsce na dźwięk w kontekście modelu. Pełne 900 sekund nie jest gwarantowane. Zostaw kartę otwartą do końca renderu. Cofnięcie zmian w grafie podczas generowania na ścieżkę może odłączyć edytor od zadania. Gotowy FLAC można wtedy dodać ręcznie. Serwer zapisuje FLAC w `output/audio/YuE2-Studio`. Przycisk **Przestań czekać** odłącza kartę od zadania i pozostawia je w kolejce. W razie rozłączenia dodaj plik ręcznie.
 3. Przeciągnij nagranie lub kliknij jego nazwę i wpisz pozycję w sekundach. **Od** i **Do** określają fragment źródła. Ustaw zanik i narastanie na nachodzących ścieżkach. Każdy z tych czasów jest ograniczony do połowy klipu. M wycisza, S włącza solo. Pętla transportu powtarza odsłuch, może mieć krótką przerwę. Model zwraca gotowy miks bez osobnych instrumentów.
-4. **Zapisz projekt** pobiera lokalny plik .yue2 z ustawieniami, siatką i nagraniami. Zapisuj przed zamknięciem karty. Przycisk **Eksport** pobiera słyszalny miks w wybranym formacie. Długie nagrania wymagają pamięci RAM w przeglądarce.
+4. **Zapisz projekt** pobiera lokalny plik .yue2 z ustawieniami, siatką i nagraniami. Zapisuj przed zamknięciem karty. Przycisk **Eksport miksu** pobiera słyszalny miks w wybranym formacie. Długie nagrania wymagają pamięci RAM w przeglądarce.
 
-Importowane pliki pozostają lokalne. Miks trafi na serwer po potwierdzeniu wysyłki do grafu albo konwersji do FLAC, MP3, OGG lub Opus. Generowanie wysyła do ComfyUI opis, tekst i ustawienia muzyczne. Korzystaj z zaufanego serwera.
+Importowane pliki pozostają lokalne. Próbki miksu lub poszczególnych ścieżek trafią na serwer po potwierdzeniu konwersji do FLAC, MP3, OGG lub Opus. Osobną opcją jest wysyłka miksu do grafu. Generowanie wysyła do ComfyUI opis, tekst i ustawienia muzyczne. Korzystaj z zaufanego serwera.
 
 ## Testy
 

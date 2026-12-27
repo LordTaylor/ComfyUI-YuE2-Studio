@@ -1,10 +1,11 @@
+import { clipName, trackArchive } from "./tracks.mjs?v=3";
 import {
   flashGraph,
   flashNotes,
   flashPrompt,
   harmony,
   mountFlash,
-} from "./flash.mjs?v=2";
+} from "./flash.mjs?v=3";
 const isFlash = new URLSearchParams(location.search).get("model") === "flash";
 const engine = isFlash ? "Flash" : "YuE2";
 let flash;
@@ -12,6 +13,7 @@ import {
   graph,
   score,
   wav,
+  peakLevel,
   pitches,
   soundScenes,
   readSounds,
@@ -19,7 +21,7 @@ import {
   matchesScene,
   toggleScene,
   chooseSounds,
-} from "./music.mjs?v=2";
+} from "./music.mjs?v=3";
 const $ = (id) => document.getElementById(id);
 const make = (tag, text = "") => {
   let e = document.createElement(tag);
@@ -40,6 +42,13 @@ const guard =
 const press = (id, on) => $(id).setAttribute("aria-pressed", String(on));
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const root = new URL("../../", import.meta.url);
+function sizeHint(exporting, aligned = false) {
+  if (!exporting)
+    return "Skróć ścieżki albo pobierz WAV lokalnie przez Eksport miksu.";
+  return aligned
+    ? "Wyłącz wyrównanie, skróć klip lub wybierz WAV."
+    : "Skróć nagranie lub wybierz WAV.";
+}
 async function request(path, options) {
   const r = await fetch(new URL(path, root), options);
   if (
@@ -47,7 +56,7 @@ async function request(path, options) {
     (path === "upload/image" || path.startsWith("music-studio/"))
   )
     throw Error(
-      "Miks przekracza limit serwera. Wybierz WAV i kliknij Eksport lub skróć ścieżki.",
+      "Nagranie przekracza limit serwera. " + sizeHint(path !== "upload/image"),
     );
   if (!r.ok)
     throw Error("ComfyUI " + r.status + " " + (await r.text()).slice(0, 350));
@@ -98,7 +107,16 @@ function controls(schema) {
     }
     f.id = name;
     f.value = opt.default;
-    f.title = opt.tooltip || "";
+    f.title =
+      opt.tooltip ||
+      {
+        tempo_BPM:
+          "Liczba uderzeń na minutę. Przy 60 słyszysz jeden krok na sekundę, przy 120 dwa.",
+        towarzyszy: "Instrument, który gra w tle i wspiera główną melodię.",
+        energia:
+          "Niższa wartość daje spokojniejszy utwór, wyższa sugeruje mocniejsze granie.",
+      }[name] ||
+      "";
     if (name === "opis") {
       const section = make("div");
       section.id = "sound-picker";
@@ -138,7 +156,15 @@ function controls(schema) {
           ),
         );
       };
-      section.append(title, presets, f);
+      const listen = make(
+        "button",
+        "▶  Jak to brzmi?  ·  Posłuchaj przykładów",
+      );
+      listen.id = "listen";
+      listen.setAttribute("aria-haspopup", "dialog");
+      listen.onclick = () =>
+        chooseSounds(f.value, setDescription, true, 0, true);
+      section.append(title, listen, presets, f);
       $("controls").append(section);
     } else {
       l.append(f);
@@ -307,6 +333,10 @@ function hush() {
   paint();
   $("hear").textContent = "▷ Odsłuch";
 }
+document.addEventListener("music-studio-palette", () => {
+  stop(false);
+  hush();
+});
 function motif(c, start, dt) {
   const melody = notes.flatMap((n, i) =>
     n === null ? [] : [tone(c, n, start + i * dt, dt)],
@@ -377,12 +407,12 @@ function stop(reset = true) {
   head();
 }
 const audible = (t) => !t.mute && (!tracks.some((x) => x.solo) || t.solo);
-function schedule(c, from, start) {
+function schedule(c, from, start, sources = tracks.filter(audible)) {
   const list = [];
-  for (const t of tracks) {
+  for (const t of sources) {
     const n = length(t),
       skip = Math.max(0, from - t.start);
-    if (skip >= n || !audible(t)) continue;
+    if (skip >= n) continue;
     const s = c.createBufferSource(),
       g = c.createGain(),
       p = c.createStereoPanner();
@@ -477,6 +507,13 @@ function inspector(t) {
       max,
       step: k === "pan" ? 0.01 : "any",
       value: +t[k].toFixed(4),
+      title:
+        {
+          pan: "Przesuń dźwięk do lewego lub prawego głośnika.",
+          start: "Kiedy nagranie wchodzi na osi czasu.",
+          attack: "Ile sekund zajmuje przejście od ciszy do pełnej głośności.",
+          release: "Przez ile sekund dźwięk cichnie na końcu.",
+        }[k] || name,
     });
     f.onchange = () => {
       if (f.value !== "") t[k] = clamp(+f.value, min, max);
@@ -567,10 +604,23 @@ function redraw() {
       redraw();
     };
     name.title = t.name;
-    strip.append(name);
+    const heading = make("div");
+    heading.className = "clip-title";
+    const save = make("button", "↓");
+    save.className = "save-clip";
+    save.disabled = $("export").disabled;
+    save.title = "Pobierz tylko tę ścieżkę w formacie wybranym u góry";
+    save.setAttribute(
+      "aria-label",
+      "Pobierz ścieżkę " + (i + 1) + " · " + t.name,
+    );
+    save.onclick = guard(() => exportAudio([clipJob(t, i)]));
+    heading.append(name, save);
+    strip.append(heading);
     for (const k of ["mute", "solo"]) {
       let b = make("button", k === "mute" ? "M" : "S");
-      b.title = k === "mute" ? "Wycisz" : "Solo";
+      b.title =
+        k === "mute" ? "Wycisz" : "Solo · słuchaj tylko ścieżek z włączonym S";
       b.setAttribute("aria-pressed", String(t[k]));
       b.onclick = () => {
         t[k] = !t[k];
@@ -652,21 +702,24 @@ const uploadLimit = request("api/features")
   .then((r) => r.json())
   .then((features) => features.max_upload_size)
   .catch(() => null);
-async function checkSize(exporting) {
+async function checkSize(exporting, seconds = duration(), aligned = false) {
   const serverLimit = await uploadLimit;
-  const bytes = 4 * Math.ceil(duration() * 44100) + (exporting ? 0 : 44);
+  const bytes = 4 * Math.ceil(seconds * 44100) + (exporting ? 0 : 44);
   const cap = exporting ? 900 * 44100 * 4 : Infinity;
   const limit = Math.min(serverLimit > 0 ? serverLimit : Infinity, cap);
   if (bytes > limit)
     throw Error(
-      `Miks ma ${(bytes / 1048576).toFixed(1)} MiB. Limit to ${(limit / 1048576).toFixed(1)} MiB. Skróć ścieżki lub wybierz WAV i kliknij Eksport.`,
+      `Nagranie ma ${(bytes / 1048576).toFixed(1)} MiB. Limit to ${(limit / 1048576).toFixed(1)} MiB. ${sizeHint(exporting, aligned)}`,
     );
 }
-async function renderMix() {
-  if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
-  const c = new OfflineAudioContext(2, Math.ceil(duration() * 44100), 44100);
-  schedule(c, 0, 0);
-  return wav(await c.startRendering());
+async function renderBuffer(
+  sources = tracks.filter(audible),
+  seconds = duration(),
+) {
+  if (!sources.length) throw Error("Dodaj lub włącz nagranie.");
+  const c = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100);
+  schedule(c, 0, 0, sources);
+  return c.startRendering();
 }
 const formatField = $("exportFormat");
 function selectFormat(fmt) {
@@ -685,48 +738,189 @@ formatField.onchange = () => {
       new CustomEvent("studio-format", { detail: formatField.value }),
     );
 };
-$("export").onclick = guard(async () => {
-  if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
-  const fmt = formatField.value;
-  const name = $("title").value;
-  const label = formatField.selectedOptions[0].textContent;
+function exportBusy(busy) {
+  $("export").disabled =
+    formatField.disabled =
+    $("stems").disabled =
+    $("publish").disabled =
+      busy;
+  $("open").disabled = busy || $("generate").disabled;
+  for (const b of document.querySelectorAll(".save-clip")) b.disabled = busy;
+}
+async function convert(blob, fmt, signal) {
+  if (fmt === "wav") return blob;
+  // wav() produces a fixed 44-byte PCM header. Send only audio samples.
+  const response = await request("music-studio/export/" + fmt, {
+    method: "POST",
+    signal,
+    body: blob.slice(44, blob.size, "application/octet-stream"),
+    redirect: "error",
+  });
+  if (!response.headers.get("content-type")?.startsWith("audio/"))
+    throw Error(
+      "Sprawdź wersję Studio na serwerze i uruchom ponownie ComfyUI.",
+    );
+  return response.blob();
+}
+function clipJob(t, index, alignedSeconds = 0) {
+  return {
+    name: clipName(t.name, index),
+    sources: [{ ...t, start: 0 }],
+    offset: alignedSeconds ? Math.round(t.start * 44100) : 0,
+    clipSeconds: length(t),
+    seconds: alignedSeconds || length(t),
+  };
+}
+async function exportAudio(jobs, bundle = false) {
+  if ($("export").disabled || !jobs.length) return;
+  const field = bundle ? bundleFormat : formatField;
+  const fmt = field.value;
+  const title = $("title").value || engine;
+  const label = field.selectedOptions[0].textContent;
+  const what = bundle
+    ? `wybrane ścieżki (${jobs.length}), także zaznaczone wyciszone nagrania`
+    : jobs[0].name
+      ? `ścieżkę „${jobs[0].name}”`
+      : "słyszalny miks";
   if (
     fmt !== "wav" &&
     !confirm(
-      `Wysłać słyszalny miks do ComfyUI (${root.host}), żeby pobrać ${label}? Konwersja nie zapisuje miksu w folderach input ani output. WAV działa lokalnie.`,
+      `Wysłać ${what} do ComfyUI (${root.host}), żeby pobrać ${label}? Konwersja nie zapisuje nagrań w folderach input ani output. WAV działa lokalnie.`,
     )
   )
     return;
-  const button = $("export");
-  button.disabled =
-    formatField.disabled =
-    $("publish").disabled =
-    $("open").disabled =
-      true;
-  button.textContent = "Eksport…";
-  try {
-    if (fmt !== "wav") await checkSize(true);
-    let blob = await renderMix();
-    if (fmt !== "wav") {
-      // wav() produces a fixed 44-byte PCM header. Send only audio samples.
-      const response = await request("music-studio/export/" + fmt, {
-        method: "POST",
-        body: blob.slice(44, blob.size, "application/octet-stream"),
-        redirect: "error",
-      });
-      if (!response.headers.get("content-type")?.startsWith("audio/"))
-        throw Error(
-          "Sprawdź wersję Studio na serwerze i uruchom ponownie ComfyUI.",
-        );
-      blob = await response.blob();
+  if (bundle) {
+    $("bundle").close();
+    if (formatField.value !== fmt) {
+      formatField.value = fmt;
+      formatField.onchange();
     }
-    download(blob, "." + fmt, name);
-  } finally {
-    button.disabled = formatField.disabled = $("publish").disabled = false;
-    $("open").disabled = $("generate").disabled;
-    button.textContent = "↓ Eksport";
+    if (
+      fmt === "wav" &&
+      jobs.reduce((sum, j) => sum + 44 + 4 * Math.ceil(j.seconds * 44100), 0) >=
+        2 ** 31
+    )
+      throw Error("Paczka przekracza limit 2 GiB. Zaznacz mniej ścieżek.");
   }
+  const button = bundle ? $("stems") : $("export");
+  const original = button.textContent;
+  const controller = new AbortController();
+  const { signal } = controller;
+  $("cancelZip").hidden = !bundle;
+  $("cancelZip").onclick = () => controller.abort();
+  const render = (job) =>
+    renderBuffer(job.sources, job.clipSeconds ?? job.seconds);
+  exportBusy(true);
+  try {
+    if (fmt !== "wav")
+      await checkSize(
+        true,
+        Math.max(...jobs.map((j) => j.seconds)),
+        bundle && $("align").checked,
+      );
+    const zip = bundle ? trackArchive() : null;
+    // Measure one clip at a time. Shared attenuation preserves relative
+    // volume without keeping every rendered clip in memory at once.
+    let peak;
+    if (zip && jobs.length > 1) {
+      peak = 1;
+      for (const [i, job] of jobs.entries()) {
+        signal.throwIfAborted();
+        button.textContent = `Poziom · ${i + 1}/${jobs.length}`;
+        peak = Math.max(peak, peakLevel(await render(job)));
+      }
+    }
+    for (const [i, job] of jobs.entries()) {
+      button.textContent = bundle
+        ? `ZIP · ${i + 1}/${jobs.length}`
+        : "Eksport…";
+      signal.throwIfAborted();
+      const buffer = await render(job);
+      signal.throwIfAborted();
+      const file = await convert(
+        wav(buffer, peak, job.offset, Math.ceil(job.seconds * 44100)),
+        fmt,
+        signal,
+      );
+      signal.throwIfAborted();
+      if (zip) await zip.add(job.name + "." + fmt, file);
+      else download(file, "." + fmt, job.name || title);
+    }
+    signal.throwIfAborted();
+    if (zip) download(zip.finish(), ".zip", title + " - ścieżki");
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    say("Anulowano przygotowanie paczki ZIP.");
+  } finally {
+    $("cancelZip").hidden = true;
+    $("cancelZip").onclick = null;
+    exportBusy(false);
+    button.textContent = original;
+  }
+}
+$("export").onclick = guard(() => {
+  const sources = tracks.filter(audible).map((t) => ({ ...t }));
+  if (!sources.length) throw Error("Dodaj lub włącz nagranie.");
+  return exportAudio([{ sources, seconds: duration() }]);
 });
+const bundleFormat = $("bundleFormat");
+for (const option of formatField.options)
+  bundleFormat.add(option.cloneNode(true));
+$("stems").onclick = guard(() => {
+  if (!tracks.length) throw Error("Najpierw dodaj nagranie na ścieżkę.");
+  const clips = tracks.map((t, i) => ({ t: { ...t }, i, live: audible(t) }));
+  bundleFormat.value = formatField.value;
+  const picked = () => clips.filter((c) => c.box.checked);
+  function update() {
+    $("saveBundle").disabled = !picked().length;
+    $("saveBundle").textContent = "Pobierz ZIP (" + picked().length + ")";
+    $("alignHint").textContent = $("align").checked
+      ? "Wszystkie pliki zaczną się w 0:00 i skończą razem. Cisza zachowa odstępy między nagraniami."
+      : "Każdy plik zacznie się od przyciętego nagrania. Zachowasz głośność, panoramę, narastanie i zanik.";
+  }
+  $("clipList").replaceChildren(
+    ...clips.map((c) => {
+      const row = make("label");
+      row.className = "clip-check";
+      c.box = make("input");
+      c.box.type = "checkbox";
+      c.box.checked = true;
+      c.box.onchange = update;
+      row.append(
+        c.box,
+        make("span", clipName(c.t.name, c.i)),
+        make("small", (c.live ? "" : "Poza miksem · ") + clock(length(c.t))),
+      );
+      return row;
+    }),
+  );
+  function mark(all) {
+    for (const c of clips) c.box.checked = all || c.live;
+    update();
+  }
+  $("pickAll").onclick = () => mark(true);
+  $("pickLive").onclick = () => mark(false);
+  $("align").onchange = update;
+  $("cancelBundle").onclick = () => $("bundle").close();
+  $("saveBundle").onclick = guard(() => {
+    const selection = picked();
+    const seconds = $("align").checked
+      ? Math.max(...selection.map(({ t }) => t.start + length(t)))
+      : 0;
+    return exportAudio(
+      selection.map(({ t, i }) => clipJob(t, i, seconds)),
+      true,
+    );
+  });
+  update();
+  $("bundle").showModal();
+});
+$("bundle").onclose = () => {
+  $("clipList").replaceChildren();
+  for (const id of ["pickAll", "pickLive", "cancelBundle", "saveBundle"])
+    $(id).onclick = null;
+  $("align").onchange = null;
+};
 // Length-prefixed UTF-8 header followed by original audio blobs.
 $("save").onclick = guard(() => {
   const meta = {
@@ -983,8 +1177,7 @@ function connectNode() {
         ? flashPrompt({ mix: published })
         : flashPrompt(graphComposition());
   $("generate").textContent = "✦ Generuj na ścieżkę";
-  $("progress").textContent =
-    "Ten przycisk dodaje osobne wykonanie do studia. Run uruchamia graf.";
+  $("progress").textContent = "Dodaje nagranie. Run uruchamia graf.";
   $("routing").hidden = false;
   $("saveHint").hidden = false;
   window.takeTimeline = () => ({
@@ -1009,11 +1202,8 @@ function connectNode() {
       )
     )
       return;
-    $("export").disabled =
-      $("synth").disabled =
-      $("publish").disabled =
-      $("open").disabled =
-        true;
+    exportBusy(true);
+    $("synth").disabled = true;
     try {
       await checkSize(false);
       const data = new FormData();
@@ -1021,7 +1211,7 @@ function connectNode() {
         b.toString(16).padStart(2, "0"),
       ).join("");
       const file = "YuE2-mix-" + key + ".wav";
-      data.append("image", await renderMix(), file);
+      data.append("image", wav(await renderBuffer()), file);
       const result = await (
         await request("upload/image", { method: "POST", body: data })
       ).json();
@@ -1029,11 +1219,8 @@ function connectNode() {
         throw Error("Sprawdź zapis miksu w ComfyUI.");
       selectOutput(file);
     } finally {
-      $("export").disabled =
-        $("synth").disabled =
-        $("publish").disabled =
-          false;
-      $("open").disabled = $("generate").disabled;
+      exportBusy(false);
+      $("synth").disabled = false;
     }
   });
   const defaults = {

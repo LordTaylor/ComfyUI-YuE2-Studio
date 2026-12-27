@@ -1,3 +1,4 @@
+import { lessons, lessonPlayer } from "./listen.mjs?v=3";
 export const pitches = [
   "C",
   "^C",
@@ -216,9 +217,35 @@ export function graph(inputs, notes) {
     });
   return prompt;
 }
-export function wav(buffer) {
-  const size = buffer.length * 4,
-    view = new DataView(new ArrayBuffer(44 + size));
+export function peakLevel(buffer) {
+  let peak = 1;
+  for (const k of [0, 1]) {
+    const channel = buffer.getChannelData(k);
+    for (let i = 0; i < channel.length; i++)
+      peak = Math.max(peak, Math.abs(channel[i]));
+  }
+  return peak;
+}
+
+// Silence is added in chunks after rendering, so a late start does not
+// require an equally long floating-point audio buffer.
+function silence(frames) {
+  if (!frames) return [];
+  const chunk = new Uint8Array(4 * Math.min(frames, 262144));
+  const parts = [];
+  for (let bytes = frames * 4; bytes > 0; bytes -= chunk.length)
+    parts.push(bytes >= chunk.length ? chunk : chunk.subarray(0, bytes));
+  return parts;
+}
+export function wav(
+  buffer,
+  peak = peakLevel(buffer),
+  offset = 0,
+  frames = buffer.length,
+) {
+  const count = Math.min(buffer.length, frames - offset);
+  const size = frames * 4,
+    view = new DataView(new ArrayBuffer(44 + count * 4));
   const str = (i, s) =>
     [...s].forEach((c, j) => view.setUint8(i + j, c.charCodeAt(0)));
   const u32 = (i, x) => view.setUint32(i, x, true),
@@ -236,19 +263,24 @@ export function wav(buffer) {
   str(36, "data");
   u32(40, size);
   const channels = [buffer.getChannelData(0), buffer.getChannelData(1)];
-  let peak = 1;
-  for (const channel of channels)
-    for (let i = 0; i < channel.length; i++)
-      peak = Math.max(peak, Math.abs(channel[i]));
   channels.forEach((channel, k) => {
-    for (let i = 0; i < channel.length; i++)
+    for (let i = 0; i < count; i++)
       view.setInt16(
         44 + 4 * i + 2 * k,
         Math.round((channel[i] * 32767) / peak),
         true,
       );
   });
-  return new Blob([view], { type: "audio/wav" });
+  const pcm = new Uint8Array(view.buffer);
+  return new Blob(
+    [
+      pcm.subarray(0, 44),
+      ...silence(offset),
+      pcm.subarray(44),
+      ...silence(frames - offset - count),
+    ],
+    { type: "audio/wav" },
+  );
 }
 
 // Both the node and Studio store the same editable description in "opis".
@@ -582,7 +614,8 @@ const phaseBySound = new Map();
 for (const [, tiles] of library) {
   for (const [label, , phrase] of tiles) {
     parts.forEach(([part, prefix], index) => {
-      knownSounds.set(prefix + phrase, index ? part + " · " + label : label);
+      const name = lessons.get(label)?.[0] ?? label;
+      knownSounds.set(prefix + phrase, index ? part + " · " + name : name);
       phaseBySound.set(prefix + phrase, index);
     });
   }
@@ -604,9 +637,10 @@ function searchable(text) {
 const searchIndex = library.flatMap(([group, tiles]) =>
   tiles.map((tile) => {
     const [label, detail, phrase] = tile;
-    const words = searchable([group, label, detail, phrase].join(" ")).split(
-      /[\s,]+/,
-    );
+    const lesson = lessons.get(label);
+    const words = searchable(
+      [group, label, detail, phrase, ...(lesson || [])].join(" "),
+    ).split(/[\s,]+/);
     // Index common Polish inflections without matching inside unrelated words.
     if (words.some((w) => w.startsWith("smyczk")))
       words.push("smyczki", "smyczkow", "smyczkami");
@@ -614,7 +648,11 @@ const searchIndex = library.flatMap(([group, tiles]) =>
       words.push("bebny", "bebnow", "bebnami");
     return {
       tile,
-      names: [searchable(label), searchable(phrase)],
+      names: [
+        searchable(label),
+        searchable(phrase),
+        ...(lesson ? [searchable(lesson[0])] : []),
+      ],
       words,
     };
   }),
@@ -710,14 +748,30 @@ export function loadSets(storage) {
 
 // The quick picker and keyword browser edit one selection. Only the target
 // part changes when navigating, never the active prompt or its custom text.
-function keywordBrowser(container, add, selected, refresh, phase) {
-  let category = 0;
+function keywordBrowser(
+  container,
+  add,
+  selected,
+  refresh,
+  phase,
+  player,
+  listen,
+) {
+  const audibleTiles = new Map(searchIndex.map(({ tile }) => [tile[0], tile]));
+  const categories = [
+    [
+      "▶ Jak to brzmi?",
+      [...lessons.keys()].map((label) => audibleTiles.get(label)),
+    ],
+    ...library,
+  ];
+  let category = listen ? 0 : 1;
   const intro = add(container, "div");
   intro.className = "word-intro";
   add(
     intro,
     "p",
-    "Wybierz część utworu, potem dodaj słowa. Model sam ustala moment zmian brzmienia.",
+    "▶ gra przykład na syntezatorze. Kliknij opis, by dodać brzmienie. Model dobiera moment zmiany w wybranej części.",
   );
   const example = add(intro, "button", "Przykład · Mroczna wyprawa");
   const demo = {
@@ -754,7 +808,7 @@ function keywordBrowser(container, add, selected, refresh, phase) {
   tools.className = "word-tools";
   const search = add(tools, "input");
   search.type = "search";
-  search.placeholder = "Szukaj lub wpisz listę, np. harfa, tremolo";
+  search.placeholder = "Szukaj, np. krótko, płynnie, harfa";
   search.setAttribute("aria-label", "Szukaj słów kluczowych");
   search.maxLength = 512;
   const insert = add(tools, "button");
@@ -793,16 +847,17 @@ function keywordBrowser(container, add, selected, refresh, phase) {
   const placeholder = new Option("Wszystkie grupy");
   placeholder.disabled = true;
   dropdown.add(placeholder);
-  library.forEach(([group], i) => {
+  categories.forEach(([group], i) => {
     dropdown.add(new Option(group, String(i)));
     add(nav, "button", group).onclick = () => select(i);
   });
   dropdown.onchange = () => select(dropdown.selectedIndex - 1);
   let choices = [];
   function draw() {
+    player.stop();
     const found = findWords(search.value);
     const { filtered, unclear } = found;
-    const entries = filtered ? found.entries : library[category][1];
+    const entries = filtered ? found.entries : categories[category][1];
     insert.hidden = !filtered || unclear.length > 0;
     insert.textContent = "Dodaj (" + entries.length + ")";
     dropdown.selectedIndex = filtered ? 0 : category + 1;
@@ -811,14 +866,14 @@ function keywordBrowser(container, add, selected, refresh, phase) {
     );
     heading.textContent = filtered
       ? "Wyniki (" + entries.length + ")"
-      : library[category][0];
+      : categories[category][0];
     if (unclear.length && /[,;]/.test(search.value))
       add(
         heading,
         "span",
         "Doprecyzuj lub wybierz osobno – " + unclear.join(", "),
       );
-    if (!filtered && library[category][0] === "Głos")
+    if (!filtered && categories[category][0] === "Głos")
       add(heading, "span", "Dopasuj też pole „Głos” w Kompozytorze.");
     grid.replaceChildren();
     if (!entries.length)
@@ -828,10 +883,25 @@ function keywordBrowser(container, add, selected, refresh, phase) {
         "Brak pasujących słów. Spróbuj krótszej frazy albo dopisz własny tekst w polu opisu.",
       );
     choices = entries.map(([label, detail, phrase]) => {
-      const b = add(grid, "button");
-      add(b, "strong", label);
-      add(b, "span", detail);
-      add(b, "small", phrase);
+      const lesson = lessons.get(label);
+      const parent = lesson ? add(grid, "div") : grid;
+      const b = add(parent, "button");
+      if (lesson) {
+        parent.className = "lesson";
+        const play = add(parent, "button", "▶");
+        play.className = "listen";
+        play.title = "Odsłuchaj lub zatrzymaj przykład";
+        play.setAttribute("aria-label", "Posłuchaj · " + label);
+        play.onclick = () => player.toggle(label, play);
+        add(b, "strong", lesson[0]);
+        add(b, "span", lesson[1]);
+        add(b, "small", label);
+        b.title = phrase;
+      } else {
+        add(b, "strong", label);
+        add(b, "span", detail);
+        add(b, "small", phrase);
+      }
       b.onclick = () => {
         toggleSound(selected, parts[phase][1] + phrase);
         refresh();
@@ -892,7 +962,14 @@ export function sectionSounds(value) {
       .map((p) => knownSounds.get(p).split(" · ").at(-1)),
   }));
 }
-export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
+export function chooseSounds(
+  value,
+  apply,
+  startWithWords = false,
+  phase = 0,
+  listen = false,
+) {
+  const player = lessonPlayer();
   const { custom, selected } = readSounds(value);
   const initial = describeSounds(custom, selected);
   const description = () => {
@@ -909,7 +986,7 @@ export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
   }
   const css = add(shadow, "link");
   css.rel = "stylesheet";
-  css.href = new URL("studio.css", import.meta.url).href;
+  css.href = new URL("studio.css?v=3", import.meta.url).href;
   const dialog = add(shadow, "dialog");
   dialog.id = "palette";
   if (document.body.classList.contains("flash")) dialog.classList.add("flash");
@@ -931,6 +1008,7 @@ export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
   const advanced = add(scroller, "div");
   advanced.className = "word-pane";
   function mode(showWords) {
+    player.stop();
     body.hidden = showWords;
     advanced.hidden = !showWords;
     fast.setAttribute("aria-pressed", String(!showWords));
@@ -940,7 +1018,15 @@ export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
   fast.onclick = () => mode(false);
   words.onclick = () => mode(true);
   mode(startWithWords);
-  const updateWords = keywordBrowser(advanced, add, selected, refresh, phase);
+  const updateWords = keywordBrowser(
+    advanced,
+    add,
+    selected,
+    refresh,
+    phase,
+    player,
+    listen,
+  );
   add(
     body,
     "p",
@@ -1158,6 +1244,7 @@ export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
     }
   };
   dialog.onclose = () => {
+    player.close();
     resize.disconnect();
     host.remove();
   };
@@ -1166,5 +1253,6 @@ export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
   renderSets();
   refresh();
   document.body.append(host);
+  document.dispatchEvent(new Event("music-studio-palette"));
   dialog.showModal();
 }
