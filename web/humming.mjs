@@ -1,5 +1,6 @@
-import { transcribe } from "./melody.mjs?v=4";
-import { phrase } from "./music.mjs?v=4";
+import { accompaniments } from "./accompaniment.mjs?v=6";
+import { transcribe } from "./melody.mjs?v=6";
+import { phrase } from "./music.mjs?v=6";
 
 const $ = (id) => document.getElementById(id);
 const limit = 12;
@@ -70,11 +71,13 @@ async function checkFile(file) {
 
 // Each opening owns the recording, audio buffers and outstanding permission
 // request. Closing before permission is granted must release the late stream.
-export function setupHumming({ audio, tone, pause, clip, apply }) {
+export function setupHumming({ audio, playNotes, flash, pause, clip, apply }) {
   let session = 0,
     capture,
     take,
     melody,
+    variants,
+    selection,
     current,
     selected,
     players = [];
@@ -84,6 +87,7 @@ export function setupHumming({ audio, tone, pause, clip, apply }) {
     current = null;
     $("humOriginal").textContent = "▷ Nagranie";
     $("humPreview").textContent = "▷ Rozpoznane nuty";
+    $("humTogether").textContent = "▷ Z akordami";
   }
   function release() {
     const active = capture;
@@ -98,7 +102,7 @@ export function setupHumming({ audio, tone, pause, clip, apply }) {
     ++session;
     release();
     stopListening();
-    take = melody = null;
+    take = melody = variants = null;
     $("humResult").hidden = true;
     draw(null);
   }
@@ -143,6 +147,40 @@ export function setupHumming({ audio, tone, pause, clip, apply }) {
     controls(false);
     message(text, true);
   }
+  function choose(name) {
+    selection = name;
+    const { key, chords } = variants[name];
+    for (const b of $("humVariants").children)
+      b.setAttribute("aria-pressed", String(name === b.value));
+    $("humKey").textContent = key
+      .replace(" minor", " moll")
+      .replace(" major", " dur");
+    $("humChords").replaceChildren(
+      ...chords.map((chord) => {
+        const el = document.createElement("span");
+        el.textContent = chord;
+        return el;
+      }),
+    );
+    $("humApply").textContent =
+      name === "keep" ? "Wstaw nuty" : "Wstaw z akordami";
+    $("humInfo").textContent =
+      (melody.moved
+        ? "Strzałki na siatce pokażą dźwięki grane wyżej lub niżej. "
+        : "") +
+      (name === "keep"
+        ? "Wstawisz melodię bez zmiany tonacji i akordów."
+        : "Wstawisz melodię, tonację i cztery akordy. Cofnij przywróci poprzedni motyw.");
+    if (current === $("humTogether")) {
+      stopListening();
+      listen($("humTogether"));
+    }
+  }
+  if (flash) {
+    $("humHarmony").hidden = $("humTogether").hidden = false;
+    for (const button of $("humVariants").children)
+      button.onclick = () => choose(button.value);
+  }
   async function analyse(id, blob, track) {
     if (!alive(id)) return;
     controls(true);
@@ -172,6 +210,14 @@ export function setupHumming({ audio, tone, pause, clip, apply }) {
           ? "Strzałki na siatce pokażą dźwięki grane wyżej lub niżej. "
           : "") +
         "Wstawienie zastąpi motyw i włączy „Moja melodia”. Nuty poprawisz na siatce albo cofniesz jednym kliknięciem.";
+      if (flash) {
+        const state = flash.read();
+        variants = {
+          ...accompaniments(result.notes, result.held, state),
+          keep: state,
+        };
+        choose("auto");
+      }
       $("humResult").hidden = false;
       controls(false);
     } catch (e) {
@@ -316,23 +362,27 @@ export function setupHumming({ audio, tone, pause, clip, apply }) {
       players.push(node);
     } else {
       const dt = 15 / Math.max(40, Math.min(210, tempo()));
-      for (const { n, i, length } of phrase(melody.notes, melody.held))
-        if (n !== null) players.push(tone(c, n, now + i * dt, dt * length));
+      const chords =
+        button === $("humTogether") ? variants[selection].chords : null;
+      players = playNotes(c, now, dt, melody.notes, melody.held, chords);
     }
     button.textContent = "■ Zatrzymaj";
-    const last = players.at(-1);
-    last.onended = () => {
-      if (players.at(-1) === last) stopListening();
-    };
+    const playing = players;
+    let pending = playing.length;
+    for (const node of playing)
+      node.onended = () => {
+        if (--pending === 0 && players === playing) stopListening();
+      };
   }
-  for (const id of ["humOriginal", "humPreview"])
+  for (const id of ["humOriginal", "humPreview", "humTogether"])
     $(id).onclick = () => listen($(id));
   for (const id of ["humApply", "humSounds"])
     $(id).onclick = () => {
       const result = melody;
       const changeTempo = $("humTempo").checked;
+      const fitted = selection === "keep" ? null : variants?.[selection];
       close();
-      apply(result, changeTempo);
+      apply(result, changeTempo, fitted);
       if (id === "humSounds") $("sounds").click();
     };
   $("hum").disabled = false;

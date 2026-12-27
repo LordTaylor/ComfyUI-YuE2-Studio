@@ -1113,6 +1113,7 @@ input[type="range"] {
 }
 #form button {
   flex: 1;
+  min-width: max-content;
   border-color: transparent;
   background: #2c3546;
   color: #b9daff;
@@ -1478,4 +1479,57 @@ nav {
   font: bold 15px/1 system-ui;
   letter-spacing: -1px;
   overflow: hidden;
+}
+
+#humHarmony {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #211e31;
+  border: 1px solid #443861;
+  font-size: 13px;
+}
+#humKey {
+  margin-left: auto;
+  color: var(--mint);
+}
+#humVariants,
+#humChords {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 9px;
+}
+#humVariants button {
+  padding: 6px 3px;
+  font-size: 12px;
+}
+#humChords span {
+  text-align: center;
+  padding: 4px;
+  color: #e4d9ff;
+  background: #362b51;
+  border-radius: 4px;
+  font-weight: 650;
+}
+#humTogether,
+#fitChords {
+  color: var(--mint);
+  border-color: #68548a;
+}
+#fitChords:disabled {
+  cursor: default;
+}
+@media (max-width: 500px) {
+  #humVariants {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .flash #humming button:not(#humClose) {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .flash #humming .humActions button {
+    flex: 1 0 auto;
+    white-space: normal;
+  }
 }

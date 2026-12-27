@@ -7,11 +7,23 @@ Edytory muzyki w grafie ComfyUI. **YuE2 Studio** i **ACE Music Studio • V1 Fla
 1. Obok **Motyw** kliknij **Zanuć melodię → Nagraj**. Zezwól przeglądarce na dostęp do mikrofonu. Zanuć pojedynczą melodię na „ta” lub „mmm” przez 3–8 sekund, bez podkładu. Kliknij **Zatrzymaj**. Nagrywanie kończy się też po 12 sekundach lub po ukryciu karty.
 2. Możesz też wybrać **Wybierz plik** (do minuty i 16 MiB, np. WAV z dyktafonu) lub **Z wybranej ścieżki**. Studio analizuje pierwsze 12 sekund od początku pliku lub od miejsca **Od** w klipie. Do rozpoznawania używa samego nagrania przed zmianą głośności i efektami. Jeśli plik WebM nie ma informacji o czasie trwania, zapisz krótki fragment jako WAV.
 3. Porównaj **Nagranie** i **Rozpoznane nuty**. Studio dopasowuje motyw do dwóch taktów, czyli 32 pól siatki. Domyślnie zachowuje tempo projektu. Opcja **Dopasuj tempo do nagrania** szacuje je z długości frazy bez skrajnej ciszy w zakresie 40–210 uderzeń na minutę. Dłuższy dźwięk zajmuje kilka połączonych pól.
-4. **Wstaw i wybierz brzmienie** włącza tryb **Moja melodia** i otwiera kafelki. Wybierz brzmienia, kliknij **Zastosuj** i **Generuj na ścieżkę** lub uruchom graf. **Wstaw nuty** pozwala najpierw poprawić melodię na siatce. **Cofnij** nad siatką przywraca poprzedni motyw. Jeśli graf zwracał zapisany miks, wstawienie melodii przełącza go na nowe wykonanie.
+4. **Wstaw i wybierz brzmienie** włącza tryb **Moja melodia** i otwiera kafelki. Wybierz brzmienia, kliknij **Zastosuj** i **Generuj na ścieżkę** lub uruchom graf. Wybierz **Wstaw nuty** lub **Wstaw z akordami**, aby najpierw poprawić melodię na siatce. **Cofnij** nad siatką przywraca poprzedni motyw. Jeśli graf zwracał zapisany miks, wstawienie melodii przełącza go na nowe wykonanie.
 
 Rozpoznawanie działa lokalnie w przeglądarce w obu studiach, bez dodatkowych wag i bez kolejki GPU. Mikrofon wymaga [bezpiecznego kontekstu przeglądarki](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#privacy_and_security), np. HTTPS lub adresu lokalnego 127.0.0.1. Na zwykłym HTTP przez sieć użyj pliku albo ścieżki. Oryginał nagrania z mikrofonu znika po zamknięciu okna. Studio zapisuje rozpoznane nuty i ich długości w projekcie oraz workflow. Przy generowaniu model dostaje partyturę i ustawienia brzmienia.
 
 Najlepiej sprawdza się jeden głos bez pogłosu. Program zaokrągla rytm do siatki i przesuwa całą frazę o pełne oktawy. Strzałki ↑ i ↓ na siatce oznaczają nuty grane odpowiednio wyżej i niżej od podpisu po lewej. Zmiana wysokości w tym samym polu czasu zachowuje oktawę. Nowa nuta w pustym polu trafia do oktawy z podpisów siatki. Przy powtarzaniu tej samej nuty wyraźnie oddziel sylaby. Szybki śpiew lub wiele instrumentów może utrudnić rozpoznawanie. Odsłuch nut gra syntezator, a ostateczne wykonanie zależy od modelu.
+
+### Automatyczne akordy w ACE Music Flash
+
+Po zanuceniu lub wczytaniu melodii Flash od razu proponuje tonację i cztery akordy. Wystarczy wybrać na słuch. Kliknij **Rozpoznane nuty**, a potem **Z akordami**, żeby usłyszeć tę samą melodię z podkładem.
+
+- **Auto** dopasowuje akordy do długości i położenia dźwięków. Przy włączonej opcji **Pod pętlę** dodatkowo uwzględnia przejście od ostatniego akordu do pierwszego.
+- **Jaśniej** i **Ciemniej** podpowiadają dwa inne podkłady. Zmień wariant podczas odsłuchu z akordami, a przykład zagra od początku. Nuty melodii pozostają te same.
+- **Zostaw moje** pozwala odsłuchać i zachować obecną tonację oraz akordy. Zamknięcie okna bez wstawienia zostawia projekt bez zmian.
+
+**Wstaw z akordami** i **Wstaw i wybierz brzmienie** przenoszą wybór do edytora. **Cofnij** nad siatką przywraca poprzedni motyw i jego akordy. Jeśli zmienisz później ręcznie akordy lub tonację, cofnięcie motywu zachowa te ustawienia. Po poprawieniu nut na siatce lub zmianie opcji **Pod pętlę** użyj **Dopasuj do nut**, aby ponownie dobrać akordy. Możesz też zmienić każdy z czterech akordów osobno.
+
+To propozycje do odsłuchu. Krótkie lub nietypowe melodie mogą pasować do kilku tonacji. Studio liczy propozycje w przeglądarce, a do modelu wysyła zatwierdzone ustawienia z partyturą. Wykonanie Flash może odbiegać od odsłuchu na syntezatorze.
 
 ## Posłuchaj i wybierz brzmienie
 

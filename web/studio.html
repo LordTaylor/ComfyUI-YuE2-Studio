@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>YuE2 • Studio</title>
-  <link rel="stylesheet" href="studio.css?v=4" />
+  <link rel="stylesheet" href="studio.css?v=6" />
   <header>
     <div class="brand">
       <svg
@@ -159,7 +159,20 @@
       <div class="bar">
         <button id="humOriginal">▷ Nagranie</button>
         <button id="humPreview">▷ Rozpoznane nuty</button>
+        <button id="humTogether" hidden>▷ Z akordami</button>
       </div>
+      <section id="humHarmony" aria-label="Akordy do melodii" hidden>
+        <div class="bar">
+          <strong>Akordy do melodii</strong><span id="humKey"></span>
+        </div>
+        <div id="humVariants" role="group" aria-label="Wybierz akompaniament">
+          <button value="auto">Auto</button>
+          <button value="bright">Jaśniej</button>
+          <button value="dark">Ciemniej</button>
+          <button value="keep">Zostaw moje</button>
+        </div>
+        <div id="humChords" aria-live="polite"></div>
+      </section>
       <label class="humOption">
         <input type="checkbox" id="humTempo" />
         <span id="humTempoText"></span>
@@ -170,9 +183,7 @@
         <button id="humSounds" class="mint">Wstaw i wybierz brzmienie</button>
       </div>
     </div>
-    <footer>
-      Nagranie z mikrofonu zostaje w przeglądarce. Wstawiasz tylko nuty.
-    </footer>
+    <footer>Nagranie z mikrofonu zostaje w przeglądarce.</footer>
   </dialog>
   <dialog id="bundle" aria-labelledby="bundle-title">
     <h2 id="bundle-title">Każda ścieżka w osobnym pliku</h2>
@@ -198,5 +209,5 @@
   </dialog>
   <input type="file" id="files" accept="audio/*" multiple hidden />
   <input type="file" id="project" accept=".yue2" hidden />
-  <script type="module" src="studio.mjs?v=4"></script>
+  <script type="module" src="studio.mjs?v=6"></script>
 </html>
