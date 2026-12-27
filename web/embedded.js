@@ -33,25 +33,33 @@ function reconnectTimeline(node, child) {
 }
 
 // Store a small JSON string in the workflow. The audio files and timeline
-// stay in the separate .yue2 project, never in the prompt metadata.
+// stay in a separate project file, never in the prompt metadata.
 function studioWidget(node, name) {
+  const flash = node.comfyClass === "PLStudioACEFlash";
   const box = document.createElement("div");
   box.style.cssText =
     "width:100%;height:100%;overflow:hidden;border-radius:10px;background:#101318";
   const frame = document.createElement("iframe");
-  frame.title = "YuE2 Studio";
+  frame.title = flash ? "ACE Music Studio" : "YuE2 Studio";
   frame.style.cssText = "display:block;width:100%;height:100%;border:0";
   let value = "{}";
-  const widget = node.addDOMWidget(name, "YUE2_PROJECT", box, {
-    hideOnZoom: false,
-    getValue: () => value,
-    setValue(next) {
-      if (typeof next !== "string" || next === value) return;
-      value = next;
-      frame.contentWindow?.loadComposition?.(value);
+  const widget = node.addDOMWidget(
+    name,
+    flash ? "ACE_FLASH_PROJECT" : "YUE2_PROJECT",
+    box,
+    {
+      hideOnZoom: false,
+      getValue: () => value,
+      setValue(next) {
+        if (typeof next !== "string" || next === value) return;
+        value = next;
+        frame.contentWindow?.loadComposition?.(value);
+      },
     },
-  });
-  widget.computeSize = () => [1100, 870];
+  );
+  if (flash)
+    widget.serializeValue = () => frame.contentWindow?.flashPrompt?.() ?? value;
+  widget.computeSize = () => [1100, flash ? 974 : 870];
   frame.addEventListener("studio-ready", () => {
     frame.contentWindow.loadComposition(value);
     reconnectTimeline(node, frame.contentWindow);
@@ -78,7 +86,10 @@ function studioWidget(node, name) {
       timer = setTimeout(recordEdit, 450);
     else recordEdit();
   });
-  frame.src = new URL("./studio.html?node=1", import.meta.url).href;
+  frame.src = new URL(
+    flash ? "./studio.html?node=1&model=flash" : "./studio.html?node=1",
+    import.meta.url,
+  ).href;
   box.append(frame);
   return { widget };
 }
@@ -86,9 +97,10 @@ function studioWidget(node, name) {
 app.registerExtension({
   name: "pl.yue2.studio.embedded",
   nodeCreated(node) {
+    if (node.comfyClass === "PLStudioACEFlash") node.setSize([1260, 1030]);
     if (node.comfyClass === "PLStudioYuE2") node.setSize([1210, 930]);
   },
   getCustomWidgets() {
-    return { YUE2_PROJECT: studioWidget };
+    return { YUE2_PROJECT: studioWidget, ACE_FLASH_PROJECT: studioWidget };
   },
 });

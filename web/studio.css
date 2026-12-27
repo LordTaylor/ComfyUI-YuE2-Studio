@@ -1006,3 +1006,161 @@ input[type="range"] {
   font-size: 12px;
   padding: 6px 10px;
 }
+
+.flash {
+  --mint: #bda6ff;
+  --base: #101019;
+  --panel: #191925;
+  --line: #363447;
+}
+.flash .brand a {
+  color: var(--fg);
+  text-decoration: none;
+}
+.flash .brand b {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #cbbaff;
+  border: 1px solid #625083;
+  background: #342948;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.flash .brand a:hover {
+  text-decoration: underline;
+}
+.flash .mint {
+  background: var(--mint);
+  color: #19122e;
+}
+.flash .mint:hover {
+  background: #d7caff;
+}
+.flash button[aria-pressed="true"] {
+  color: #ebdfff;
+  background: #4a3568;
+  border-color: #9673c7;
+}
+.flash #tracks:empty:after {
+  content: "Dodaj nagranie lub kliknij „Generuj na ścieżkę”";
+}
+.flash #roll .cell.note {
+  box-shadow: inset 2px 0 #e7deff;
+  background: var(--mint);
+}
+.flash #roll .cell.note.cursor {
+  background: #ffbf88;
+}
+.flash #roll.auto .cell.note {
+  box-shadow: inset 2px 0 #9380ba;
+  background: #695989;
+}
+#flash {
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.flash-row,
+#times,
+#presets,
+#form,
+.flash .abc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#flash h2 {
+  min-width: 94px;
+}
+#flash button,
+#flash select {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+#flash #length {
+  min-width: 56px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #c9b6ff;
+}
+#cyclic,
+.flash .abc {
+  margin-left: auto;
+}
+.flash .abc {
+  color: var(--fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+.flash .abc input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+  margin: 0;
+}
+#form {
+  margin: 9px 0 14px;
+  gap: 3px;
+}
+#form button {
+  flex: 1;
+  border-color: transparent;
+  background: #2c3546;
+  color: #b9daff;
+  padding: 4px 12px;
+  font-size: 12px;
+  text-align: center;
+  border-radius: 4px;
+}
+#form button:nth-child(2) {
+  flex: 3;
+  background: #40305e;
+  color: #dbcbff;
+}
+#form button:nth-child(3) {
+  background: #4b332e;
+  color: #ffcaac;
+}
+#chords {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+#chords select {
+  text-align: center;
+  background: #272338;
+  color: #dfd3ff;
+  border-color: #50436c;
+  font-weight: 650;
+}
+.flash #timeline {
+  max-height: 240px;
+  overflow: auto;
+}
+
+#flash #form button:hover {
+  border-color: var(--mint);
+}
+
+#flash .abc:has(input:disabled) {
+  opacity: 0.48;
+  cursor: default;
+}
+#flash .abc input:disabled {
+  cursor: default;
+}
+#palette.flash button[aria-pressed="true"] {
+  background: #4a3568;
+  border-color: #9673c7;
+  color: #ebdfff;
+}
+#palette.flash .word-grid button small {
+  color: #cebcff;
+}
+#palette.flash .ingredients button {
+  background: #312644;
+  color: #e2d5ff;
+  border-color: #55416e;
+}

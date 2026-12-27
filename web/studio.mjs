@@ -1,4 +1,14 @@
 import {
+  flashGraph,
+  flashNotes,
+  flashPrompt,
+  harmony,
+  mountFlash,
+} from "./flash.mjs";
+const isFlash = new URLSearchParams(location.search).get("model") === "flash";
+const engine = isFlash ? "Flash" : "YuE2";
+let flash;
+import {
   graph,
   score,
   wav,
@@ -157,6 +167,12 @@ function settings(validate = true) {
 }
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
 $("reroll").onclick = () => {
+  if (flash) {
+    remember();
+    notes = flashNotes(flash.read().chords);
+    mode(true);
+    return;
+  }
   fields.melodia.value = random();
   mode(false);
 };
@@ -206,13 +222,13 @@ function audio() {
   if (context.state === "suspended") context.resume();
   return context;
 }
-function tone(c, n, t, len) {
+function tone(c, n, t, len, gain = 0.23) {
   const o = c.createOscillator(),
     g = c.createGain();
   o.type = "triangle";
   o.frequency.value = 261.6256 * 2 ** (n / 12);
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.23, t + 0.007);
+  g.gain.linearRampToValueAtTime(gain, t + 0.007);
   g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(g).connect(c.destination);
   o.start(t);
@@ -230,9 +246,10 @@ function mode(on) {
   press("manual", on);
   press("auto", !on);
   $("roll").classList.toggle("auto", !on);
+  if (isFlash && $("scoreAI")) $("scoreAI").disabled = on;
   $("modeHelp").textContent = on
-    ? "YuE2 zinterpretuje ten motyw. Odsłuch to prosty syntezator."
-    : "YuE2 ułoży własną melodię. Kliknij nutę, by użyć siatki.";
+    ? engine + " zinterpretuje ten motyw. Odsłuch to prosty syntezator."
+    : engine + " ułoży własną melodię. Kliknij nutę, by użyć siatki.";
   paint();
 }
 function remember() {
@@ -288,8 +305,14 @@ function hush() {
   $("hear").textContent = "▷ Odsłuch";
 }
 function motif(c, start, dt) {
-  return notes.flatMap((n, i) =>
+  const melody = notes.flatMap((n, i) =>
     n === null ? [] : [tone(c, n, start + i * dt, dt)],
+  );
+  if (!flash || !melody.length) return melody;
+  return melody.concat(
+    harmony(flash.read().chords, dt, start, (n, t, len) =>
+      tone(c, n, t, len, 0.07),
+    ),
   );
 }
 $("hear").onclick = guard(() => {
@@ -638,6 +661,7 @@ $("export").onclick = guard(async () => download(await renderMix(), ".wav"));
 $("save").onclick = guard(() => {
   const meta = {
     version: 1,
+    flash: flash?.read(),
     title: $("title").value,
     notes,
     manual,
@@ -648,7 +672,10 @@ $("save").onclick = guard(() => {
     size = new DataView(new ArrayBuffer(4));
   if (header.length > 4000000) throw Error("Opis projektu jest zbyt duży.");
   size.setUint32(0, header.length);
-  download(new Blob([size, header, ...tracks.map((t) => t.blob)]), ".yue2");
+  download(
+    new Blob([size, header, ...tracks.map((t) => t.blob)]),
+    isFlash ? ".aceflash" : ".yue2",
+  );
 });
 $("open").onclick = () => $("project").click();
 $("project").onchange = guard(async () => {
@@ -657,7 +684,7 @@ $("project").onchange = guard(async () => {
   if (!file) return;
   if (tracks.length && !confirm("Zastąpić bieżący projekt?")) return;
   const check = (v) => {
-    if (!v) throw Error("Nieprawidłowy projekt YuE2.");
+    if (!v) throw Error("Nieprawidłowy projekt studia.");
   };
   const n = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0);
   check(n <= 4000000);
@@ -666,6 +693,7 @@ $("project").onchange = guard(async () => {
     restored = [];
   check(
     m.version === 1 &&
+      !!m.flash === isFlash &&
       Array.isArray(m.notes) &&
       m.notes.length === 32 &&
       m.notes.every(
@@ -722,6 +750,7 @@ $("project").onchange = guard(async () => {
   fields.wokal.onchange();
   fields.limit_sekund.oninput();
   fields.opis.oninput();
+  flash?.restore(m.flash);
   tracks = restored;
   selected = tracks.at(-1);
   redraw();
@@ -731,7 +760,9 @@ $("generate").onclick = guard(async () => {
   const inputs = settings();
   if (!fields.tekst.disabled && !inputs.tekst.trim())
     throw Error("Wpisz tekst piosenki.");
-  const prompt = graph(inputs, manual ? notes : null);
+  const prompt = flash
+    ? flashGraph(composition(inputs))
+    : graph(inputs, manual ? notes : null);
   const name = inputs.styl + " • " + inputs.prowadzi + " #" + inputs.wykonanie;
   $("generate").disabled = $("open").disabled = true;
   const info = (s) => ($("progress").textContent = s);
@@ -797,7 +828,11 @@ $("generate").onclick = guard(async () => {
     }
     throw Error("Sprawdź historię ComfyUI.");
   } catch (err) {
-    info("Sprawdź historię ComfyUI oraz folder audio/YuE2-Studio.");
+    info(
+      "Sprawdź historię ComfyUI oraz folder audio/" +
+        (flash ? "ACE-Flash" : "YuE2-Studio") +
+        ".",
+    );
     throw err;
   } finally {
     $("detach").hidden = true;
@@ -815,48 +850,65 @@ function selectOutput(filename, notify = true) {
   $("synth").hidden = !published;
   $("route").textContent = published
     ? "Run → zapisany miks · po zmianach wyślij ponownie"
-    : "Run → nowe wykonanie YuE2";
+    : "Run → nowe wykonanie " + engine;
   $("route").title = filename;
   if (notify) sendComposition();
 }
-function sendComposition() {
+function graphComposition() {
   if (scoreError && $("message").textContent === scoreError) say("");
   scoreError = "";
   const data = settings(false);
+  let state;
+  try {
+    state = composition(data);
+  } catch (error) {
+    state = composition(data, false);
+    if (!published) {
+      scoreError = error.message;
+      say(scoreError);
+    }
+  }
+  return state;
+}
+function sendComposition() {
+  const state = graphComposition();
+  window.frameElement?.dispatchEvent(
+    new CustomEvent("studio-edit", { detail: JSON.stringify(state) }),
+  );
+}
+function composition(data, includeScore = true) {
   const state = {
     settings: data,
     title: $("title").value,
     manual,
     notes,
     mix: published,
+    flash: flash?.read(),
   };
   if (
+    includeScore &&
     manual &&
     data.limit_sekund > 0 &&
     data.limit_sekund <= +fields.limit_sekund.max
   ) {
-    try {
-      state.abc = score(
-        notes,
-        data.tempo_BPM,
-        data.limit_sekund,
-        data.wokal,
-        data.tekst,
-      );
-    } catch (error) {
-      state.abc = "";
-      if (!published) {
-        scoreError = error.message;
-        say(scoreError);
-      }
-    }
+    state.abc = score(
+      notes,
+      data.tempo_BPM,
+      data.limit_sekund,
+      data.wokal,
+      data.tekst,
+      state.flash,
+    );
   }
-  window.frameElement?.dispatchEvent(
-    new CustomEvent("studio-edit", { detail: JSON.stringify(state) }),
-  );
+  return state;
 }
 function connectNode() {
   document.body.classList.add("embedded");
+  if (flash)
+    window.flashPrompt = () =>
+      published
+        ? flashPrompt({ mix: published })
+        : flashPrompt(graphComposition());
   $("generate").textContent = "✦ Generuj na ścieżkę";
   $("progress").textContent =
     "Ten przycisk dodaje osobne wykonanie do studia. Run uruchamia graf.";
@@ -938,6 +990,7 @@ function connectNode() {
     fields.wokal.onchange();
     fields.limit_sekund.oninput();
     fields.opis.oninput();
+    flash?.restore(state.flash);
     selectOutput(state.mix || "", false);
   });
   document.addEventListener("focusout", () => {
@@ -962,6 +1015,7 @@ try {
   const schema = (await (await request("object_info/PLKompozytorYuE2")).json())
     .PLKompozytorYuE2;
   controls(schema.input.required);
+  if (isFlash) flash = mountFlash(fields, sendComposition);
   const key = location.hash.slice(1);
   if (/^yue2-\d+-\d+$/.test(key)) {
     const preset = JSON.parse(localStorage.getItem(key) || "{}");

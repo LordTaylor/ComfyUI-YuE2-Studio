@@ -1,14 +1,41 @@
-# YuE2 Studio
+# YuE2 Studio i ACE Music Studio
 
-Trzy polskie węzły ComfyUI do komponowania i montażu muzyki. **YuE2 Studio** zawiera cały edytor w grafie, **Kompozytor** udostępnia parametry jako osobne wyjścia, a **Mikser** obrabia sygnał audio. Partytura ABC powstaje w tle.
+Edytory muzyki w grafie ComfyUI. **YuE2 Studio** i **ACE Music Studio • V1 Flash** mają wspólną siatkę nut, kafelki, opisy brzmień i montaż nagrań. **Kompozytor** udostępnia parametry YuE2 jako osobne wyjścia, a **Mikser** obrabia sygnał audio z obu modeli.
 
-## Instalacja
+## [ACE Music](https://acemusic.ai) V1 Flash
+
+Otwórz [ACE-Music-Flash.json](workflows/ACE-Music-Flash.json) lub kliknij dwukrotnie puste miejsce w grafie i wyszukaj **ACE Music Studio**. Połącz wyjście AUDIO z mikserem i zapisem dźwięku. Gotowy workflow już zawiera te połączenia. Możesz używać samego Flash bez wag YuE2.
+
+1. Wybierz styl i instrumenty. Kliknij **Wstęp**, **Rozwinięcie** lub **Finał**, żeby przypisać słowa kluczowe wybranej części. Liczba przy nazwie pokazuje, ile haseł dodano. Dla śpiewu wybierz głos, wpisz tekst i opcjonalnie ustaw język. Wokaliza i chór bez słów dostają frazę „Ah, ooh, ah”, ponieważ Flash traktuje same znaczniki sekcji jak muzykę instrumentalną. Łączny limit opisu z dodanymi wskazówkami, tekstu ze znacznikami i nagłówków silnika wynosi 4096 znaków.
+2. Ustaw **Długość** od 20 do 600 sekund. Przyciski nad siatką obejmują 30 sekund, 90 sekund, 3, 5 i 10 minut. Czas jest docelowy. Model może zakończyć wcześniej. Pasek części pomaga zaplanować utwór, a ich proporcje i zmiany w czasie zależą od modelu.
+3. **Flash** tworzy muzykę bezpośrednio z opisu. Zaznacz **Partytura AI**, jeśli model ma najpierw rozpisać melodię i akordy. Akordy z edytora w obu tych trybach są sugestią. **Nowa wersja** zmienia losowanie wykonania, w automacie może zmienić również melodię.
+4. Wybierz progresję lub cztery własne akordy. Kliknij **Ułóż motyw**, by wypełnić siatkę dźwiękami akordów, albo narysuj melodię. W trybie **Moja melodia** do modelu trafia partytura z siatki i akordów. Jeden akord zajmuje pół taktu. Po zmianie akordów możesz ułożyć nowy motyw albo zachować swoje nuty. Tonacja ustawia tonację planu i zapis partytury. Nuty na siatce mają bezwzględne wysokości. **Odsłuch** gra motyw i akordy prostym syntezatorem. Ręczna partytura ma do 128 taktów, a dalszy przebieg długiego nagrania zależy od Flash.
+5. Domyślna forma ma wstęp, rozwinięcie i zakończenie. **Pod pętlę** sugeruje stały puls i pomija automatyczne skrajne sekcje oraz podpowiedzi zaczynające się od `intro with` i `outro with`. Własne znaczniki sekcji w tekście zostają. Aby połączyć końce nagrania, wybierz również **Pętla** w Mikserze.
+6. **Run** wykonuje graf. **Generuj na ścieżkę** dodaje niezależną wersję do edytora. **Wyślij miks do grafu** po potwierdzeniu zapisuje WAV w katalogu input serwera, a następny Run używa tej kopii. Po zmianach wyślij miks ponownie lub wybierz **Wróć do Flash**. Plik FLAC z przykładu trafia do `output/audio/ACE-Flash`.
+7. **Zapisz projekt** pobiera plik `.aceflash` wraz z klipami. Zrób to przed przełączaniem grafów lub odświeżaniem strony. Workflow przechowuje tylko parametry, nuty, akordy i ewentualnie nazwę przesłanego WAV. Projekty `.yue2` i `.aceflash` są odrębne. Nagrania można przenosić przez WAV.
+
+### Instalacja Flash
+
+W katalogu `custom_nodes` umieść ten pakiet i zainstaluj jego `requirements.txt` w środowisku ComfyUI. Obsługa FLAC korzysta z PyAV dostarczanego z ComfyUI. Zrestartuj ComfyUI i odśwież przeglądarkę.
+
+Osobno na komputerze z ComfyUI zainstaluj [oficjalny program i silnik ACE Music](https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/INSTALL.md). Wagi są dostępne na [Hugging Face](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash) na warunkach [licencji społecznościowej](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE). Repozytorium nie zawiera modeli. Silnik i jego zależności instaluj w oddzielnym środowisku. Po instalacji wykonaj te polecenia.
+
+```sh
+acemusic download
+acemusic service start --model flash
+```
+
+Węzeł korzysta z [lokalnego HTTP API](https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md) na 127.0.0.1. Domyślny port to 23765. Jeżeli `acemusic ps` pokazuje inny, ustaw zmienną środowiskową `ACE_FLASH_PORT` przed startem ComfyUI. Zatrzymanie generacji w ComfyUI zgłasza przerwanie sesji. Współdzielona usługa ACE 0.4.1 może mimo to uruchomić zadanie oczekujące jeszcze w swojej kolejce. Wstrzymaną sesję można wznowić w ACE. Przycisk **Przestań czekać** tylko odłącza edytor. Ukończone wykonanie można dodać ręcznie z pliku FLAC.
+
+Na Linux lub macOS można zamiast stałej usługi ustawić `ACE_FLASH_LAUNCHER` na pełną ścieżkę do własnego wykonywalnego skryptu. Węzeł zwolni modele ComfyUI z pamięci, przekaże skryptowi wolny port jako pierwszy argument i zakończy swoją grupę procesów po zadaniu. Skrypt powinien uruchamiać `exec acemusic serve --model flash --port "$1"` z odpowiednimi ścieżkami do modeli i środowiska ACE. Ten tryb oszczędza VRAM kosztem ponownego rozgrzewania modeli. Ścieżka do programu i port usługi są konfiguracją administratora, niezależną od importowanego workflow.
+
+## Instalacja YuE2
 
 1. Użyj ComfyUI z węzłami YuE2GenerateABC, YuE2GenerateMusic i EmptyYuE2LatentAudio. W katalogu models/checkpoints umieść model `yue2_3b_int8_convrot.safetensors`. Repozytorium nie zawiera wag.
 2. Sklonuj repozytorium do `custom_nodes/ComfyUI-YuE2-Studio`. W środowisku Python ComfyUI uruchom `python -m pip install -r requirements.txt`. Wymagany jest też PyTorch z ComfyUI.
 3. Uruchom ponownie ComfyUI, odśwież przeglądarkę i otwórz [workflow](workflows/YuE2-Studio.json). Węzły znajdziesz w kategorii Muzyka / YuE2.
 
-## Studio w grafie
+## YuE2 Studio w grafie
 
 Otwórz [YuE2-Studio.json](workflows/YuE2-Studio.json). W grafie zobaczysz **YuE2 Studio → Mikser → Odsłuch • FLAC**. Jeśli masz otwartą starszą wersję, zapisz swoją pracę i wczytaj plik ponownie. Aby dodać samo studio, kliknij dwukrotnie puste miejsce w grafie, wpisz **YuE2 Studio** i naciśnij Enter. Połącz wyjście **AUDIO** z mikserem lub węzłem zapisu.
 
