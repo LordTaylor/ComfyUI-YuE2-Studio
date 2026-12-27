@@ -176,7 +176,15 @@ textarea {
   margin: 10px 0;
   justify-content: space-between;
 }
+#message:empty {
+  display: none;
+}
 #message {
+  background: #2e261c;
+  text-align: center;
+  font-size: 14px;
+  margin: 0;
+  padding: 8px 12px;
   color: #ffd595;
 }
 .seg {
@@ -1163,4 +1171,41 @@ input[type="range"] {
   background: #312644;
   color: #e2d5ff;
   border-color: #55416e;
+}
+
+.audio-export {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 3px 3px 3px 10px;
+  border-radius: 9px;
+}
+.audio-export select {
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 650;
+  padding: 7px 5px;
+  cursor: pointer;
+}
+.audio-export button {
+  min-width: 90px;
+}
+.audio-export select:focus-visible {
+  outline: 2px solid var(--mint);
+}
+nav {
+  flex-shrink: 0;
+}
+@media (max-width: 1090px) {
+  .embedded header {
+    height: auto;
+    padding: 8px;
+  }
+  nav {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
 }

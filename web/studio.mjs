@@ -42,9 +42,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const root = new URL("../../", import.meta.url);
 async function request(path, options) {
   const r = await fetch(new URL(path, root), options);
-  if (r.status === 413 && path === "upload/image")
+  if (
+    r.status === 413 &&
+    (path === "upload/image" || path.startsWith("music-studio/"))
+  )
     throw Error(
-      "Serwer odrzucił zbyt duży miks. Zapisz go przez Eksport WAV lub skróć ścieżki.",
+      "Miks przekracza limit serwera. Wybierz WAV i kliknij Eksport lub skróć ścieżki.",
     );
   if (!r.ok)
     throw Error("ComfyUI " + r.status + " " + (await r.text()).slice(0, 350));
@@ -638,29 +641,97 @@ $("files").onchange = guard(async () => {
   $("files").value = "";
   for (const f of list) await add(f, f.name);
 });
-function download(blob, ext) {
+function download(blob, ext, name = $("title").value) {
   const a = make("a");
   a.href = URL.createObjectURL(blob);
-  a.download = ($("title").value || "YuE2") + ext;
+  a.download = (name || engine) + ext;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const uploadLimit = request("api/features")
+  .then((r) => r.json())
+  .then((features) => features.max_upload_size)
+  .catch(() => null);
+async function checkSize(exporting) {
+  const serverLimit = await uploadLimit;
+  const bytes = 4 * Math.ceil(duration() * 44100) + (exporting ? 0 : 44);
+  const cap = exporting ? 900 * 44100 * 4 : Infinity;
+  const limit = Math.min(serverLimit > 0 ? serverLimit : Infinity, cap);
+  if (bytes > limit)
+    throw Error(
+      `Miks ma ${(bytes / 1048576).toFixed(1)} MiB. Limit to ${(limit / 1048576).toFixed(1)} MiB. Skróć ścieżki lub wybierz WAV i kliknij Eksport.`,
+    );
 }
 async function renderMix() {
   if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
   const c = new OfflineAudioContext(2, Math.ceil(duration() * 44100), 44100);
   schedule(c, 0, 0);
-  $("export").disabled = true;
-  try {
-    return wav(await c.startRendering());
-  } finally {
-    $("export").disabled = false;
-  }
+  return wav(await c.startRendering());
 }
-$("export").onclick = guard(async () => download(await renderMix(), ".wav"));
+const formatField = $("exportFormat");
+function selectFormat(fmt) {
+  formatField.value = fmt;
+  if (!formatField.value) formatField.value = "wav";
+  $("export").title =
+    formatField.value === "wav"
+      ? "Pobierz słyszalny miks lokalnie, bez wysyłania nagrania."
+      : "Po potwierdzeniu ComfyUI zakoduje słyszalny miks i zwróci plik do pobrania.";
+}
+selectFormat("wav");
+formatField.onchange = () => {
+  selectFormat(formatField.value);
+  if (embedded)
+    window.frameElement?.dispatchEvent(
+      new CustomEvent("studio-format", { detail: formatField.value }),
+    );
+};
+$("export").onclick = guard(async () => {
+  if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
+  const fmt = formatField.value;
+  const name = $("title").value;
+  const label = formatField.selectedOptions[0].textContent;
+  if (
+    fmt !== "wav" &&
+    !confirm(
+      `Wysłać słyszalny miks do ComfyUI (${root.host}), żeby pobrać ${label}? Konwersja nie zapisuje miksu w folderach input ani output. WAV działa lokalnie.`,
+    )
+  )
+    return;
+  const button = $("export");
+  button.disabled =
+    formatField.disabled =
+    $("publish").disabled =
+    $("open").disabled =
+      true;
+  button.textContent = "Eksport…";
+  try {
+    if (fmt !== "wav") await checkSize(true);
+    let blob = await renderMix();
+    if (fmt !== "wav") {
+      // wav() produces a fixed 44-byte PCM header. Send only audio samples.
+      const response = await request("music-studio/export/" + fmt, {
+        method: "POST",
+        body: blob.slice(44, blob.size, "application/octet-stream"),
+        redirect: "error",
+      });
+      if (!response.headers.get("content-type")?.startsWith("audio/"))
+        throw Error(
+          "Sprawdź wersję Studio na serwerze i uruchom ponownie ComfyUI.",
+        );
+      blob = await response.blob();
+    }
+    download(blob, "." + fmt, name);
+  } finally {
+    button.disabled = formatField.disabled = $("publish").disabled = false;
+    $("open").disabled = $("generate").disabled;
+    button.textContent = "↓ Eksport";
+  }
+});
 // Length-prefixed UTF-8 header followed by original audio blobs.
 $("save").onclick = guard(() => {
   const meta = {
     version: 1,
+    exportFormat: formatField.value,
     flash: flash?.read(),
     title: $("title").value,
     notes,
@@ -751,6 +822,7 @@ $("project").onchange = guard(async () => {
   fields.limit_sekund.oninput();
   fields.opis.oninput();
   flash?.restore(m.flash);
+  selectFormat(m.exportFormat);
   tracks = restored;
   selected = tracks.at(-1);
   redraw();
@@ -882,6 +954,7 @@ function composition(data, includeScore = true) {
     title: $("title").value,
     manual,
     notes,
+    exportFormat: formatField.value,
     mix: published,
     flash: flash?.read(),
   };
@@ -927,10 +1000,6 @@ function connectNode() {
     press("loop", (loop = snapshot.loop));
     redraw();
   };
-  const uploadLimit = request("api/features")
-    .then((r) => r.json())
-    .then((features) => features.max_upload_size)
-    .catch(() => null);
   $("synth").onclick = () => selectOutput("");
   $("publish").onclick = guard(async () => {
     if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
@@ -940,14 +1009,13 @@ function connectNode() {
       )
     )
       return;
-    $("synth").disabled = $("publish").disabled = $("open").disabled = true;
+    $("export").disabled =
+      $("synth").disabled =
+      $("publish").disabled =
+      $("open").disabled =
+        true;
     try {
-      const limit = await uploadLimit;
-      const bytes = 44 + 4 * Math.ceil(duration() * 44100);
-      if (limit > 0 && bytes > limit)
-        throw Error(
-          `Miks ma ${(bytes / 1048576).toFixed(1)} MiB. Limit serwera to ${(limit / 1048576).toFixed(1)} MiB. Skróć ścieżki lub wybierz Eksport WAV.`,
-        );
+      await checkSize(false);
       const data = new FormData();
       const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
         b.toString(16).padStart(2, "0"),
@@ -961,7 +1029,10 @@ function connectNode() {
         throw Error("Sprawdź zapis miksu w ComfyUI.");
       selectOutput(file);
     } finally {
-      $("synth").disabled = $("publish").disabled = false;
+      $("export").disabled =
+        $("synth").disabled =
+        $("publish").disabled =
+          false;
       $("open").disabled = $("generate").disabled;
     }
   });
@@ -991,6 +1062,7 @@ function connectNode() {
     fields.limit_sekund.oninput();
     fields.opis.oninput();
     flash?.restore(state.flash);
+    selectFormat(state.exportFormat);
     selectOutput(state.mix || "", false);
   });
   document.addEventListener("focusout", () => {
