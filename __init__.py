@@ -585,3 +585,16 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "PLMikserYuE2": "Mikser • YuE2",
 }
 WEB_DIRECTORY = "./web"
+
+# The standalone score and mixer also run without ComfyUI.
+try:
+    from server import PromptServer
+except ImportError:
+    PromptServer = None
+
+if PromptServer is not None and hasattr(PromptServer, "instance"):
+    from .audio_export import SaveStudioAudio, register_export
+
+    NODE_CLASS_MAPPINGS["PLZapisStudio"] = SaveStudioAudio
+    NODE_DISPLAY_NAME_MAPPINGS["PLZapisStudio"] = "Zapis audio • Studio"
+    register_export(PromptServer.instance.routes)

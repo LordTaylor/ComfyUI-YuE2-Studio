@@ -32,10 +32,10 @@
         }
       ],
       "widgets_values": [
-        "{\"settings\":{\"limit_sekund\":300}}"
+        "{\"exportFormat\":\"flac\",\"settings\":{\"limit_sekund\":300}}"
       ],
       "widgets_values_named": {
-        "projekt": "{\"settings\":{\"limit_sekund\":300}}"
+        "projekt": "{\"exportFormat\":\"flac\",\"settings\":{\"limit_sekund\":300}}"
       }
     },
     {
@@ -92,7 +92,7 @@
     },
     {
       "id": 9,
-      "type": "SaveAudioAdvanced",
+      "type": "PLZapisStudio",
       "pos": [
         1280,
         420
@@ -119,14 +119,14 @@
           "links": null
         }
       ],
-      "title": "Odsłuch • FLAC",
+      "title": "Zapis audio • Studio",
       "widgets_values": [
         "audio/YuE2-Studio/Studio",
-        "flac"
+        "Studio"
       ],
       "widgets_values_named": {
         "filename_prefix": "audio/YuE2-Studio/Studio",
-        "format": "flac"
+        "format": "Studio"
       }
     }
   ],

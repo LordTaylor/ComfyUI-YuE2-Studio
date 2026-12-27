@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>YuE2 • Studio</title>
-  <link rel="stylesheet" href="studio.css" />
+  <link rel="stylesheet" href="studio.css?v=2" />
   <header>
     <div class="brand">
       <svg
@@ -26,11 +26,22 @@
       maxlength="70"
     />
     <nav>
-      <button id="open" disabled>Otwórz</button
-      ><button id="save" disabled>Zapisz projekt</button
-      ><button class="mint" id="export">↓ Eksport WAV</button>
+      <button id="open" disabled>Otwórz</button>
+      <button id="save" disabled>Zapisz projekt</button>
+      <div class="audio-export">
+        <label for="exportFormat">Format</label>
+        <select id="exportFormat" aria-label="Format zapisu audio">
+          <option value="wav">WAV · PCM</option>
+          <option value="flac">FLAC</option>
+          <option value="mp3">MP3 · 320k</option>
+          <option value="ogg">OGG · Vorbis</option>
+          <option value="opus">Opus · 192k</option>
+        </select>
+        <button class="mint" id="export">↓ Eksport</button>
+      </div>
     </nav>
   </header>
+  <div id="message" role="status"></div>
   <main>
     <aside>
       <h2>Kompozytor <small id="status">Łączenie…</small></h2>
@@ -101,10 +112,9 @@
         <h3 id="active"></h3>
         <div id="params"></div>
       </section>
-      <p id="message" role="status"></p>
     </article>
   </main>
   <input type="file" id="files" accept="audio/*" multiple hidden />
   <input type="file" id="project" accept=".yue2" hidden />
-  <script type="module" src="studio.mjs"></script>
+  <script type="module" src="studio.mjs?v=2"></script>
 </html>

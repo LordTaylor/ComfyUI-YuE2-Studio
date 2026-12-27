@@ -32,10 +32,10 @@
         }
       ],
       "widgets_values": [
-        "{\"settings\":{\"limit_sekund\":180},\"flash\":{\"key\":\"D minor\",\"chords\":[\"Dm\",\"Bb\",\"F\",\"C\"],\"score\":false,\"language\":\"\",\"loop\":false}}"
+        "{\"exportFormat\":\"flac\",\"settings\":{\"limit_sekund\":180},\"flash\":{\"key\":\"D minor\",\"chords\":[\"Dm\",\"Bb\",\"F\",\"C\"],\"score\":false,\"language\":\"\",\"loop\":false}}"
       ],
       "widgets_values_named": {
-        "projekt": "{\"settings\":{\"limit_sekund\":180},\"flash\":{\"key\":\"D minor\",\"chords\":[\"Dm\",\"Bb\",\"F\",\"C\"],\"score\":false,\"language\":\"\",\"loop\":false}}"
+        "projekt": "{\"exportFormat\":\"flac\",\"settings\":{\"limit_sekund\":180},\"flash\":{\"key\":\"D minor\",\"chords\":[\"Dm\",\"Bb\",\"F\",\"C\"],\"score\":false,\"language\":\"\",\"loop\":false}}"
       }
     },
     {
@@ -93,7 +93,7 @@
     },
     {
       "id": 9,
-      "type": "SaveAudioAdvanced",
+      "type": "PLZapisStudio",
       "pos": [
         1330,
         420
@@ -120,14 +120,14 @@
           "links": null
         }
       ],
-      "title": "Odsłuch • FLAC",
+      "title": "Zapis audio • Studio",
       "widgets_values": [
         "audio/ACE-Flash/Studio",
-        "flac"
+        "Studio"
       ],
       "widgets_values_named": {
         "filename_prefix": "audio/ACE-Flash/Studio",
-        "format": "flac"
+        "format": "Studio"
       }
     }
   ],
