@@ -70,6 +70,16 @@
         ><output id="time">0:00.0</output
         ><button id="import">＋ Dodaj audio</button>
       </div>
+      <div id="routing" hidden>
+        <span id="route" role="status"></span>
+        <button id="synth" hidden>Wróć do YuE2</button>
+        <button
+          id="publish"
+          title="Zapisz WAV w folderze input ComfyUI i ustaw go jako wyjście AUDIO"
+        >
+          Wyślij miks do grafu
+        </button>
+      </div>
       <div id="timeline">
         <div id="scale"></div>
         <div id="tracks"></div>
@@ -80,6 +90,12 @@
           >Przeciągnij nagranie, żeby przesunąć je w czasie. Kliknij linijkę,
           żeby odsłuchać od wybranego miejsca.</span
         >
+      </div>
+      <div id="saveHint" hidden>
+        <div class="help">
+          Przed przełączeniem grafu lub cofnięciem zmian zapisz projekt .yue2 ze
+          ścieżkami.
+        </div>
       </div>
       <section id="inspector" hidden>
         <h3 id="active"></h3>

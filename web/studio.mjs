@@ -1,5 +1,6 @@
 import {
   graph,
+  score,
   wav,
   pitches,
   soundScenes,
@@ -31,6 +32,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const root = new URL("../../", import.meta.url);
 async function request(path, options) {
   const r = await fetch(new URL(path, root), options);
+  if (r.status === 413 && path === "upload/image")
+    throw Error(
+      "Serwer odrzucił zbyt duży miks. Zapisz go przez Eksport WAV lub skróć ścieżki.",
+    );
   if (!r.ok)
     throw Error("ComfyUI " + r.status + " " + (await r.text()).slice(0, 350));
   return r;
@@ -141,10 +146,10 @@ function controls(schema) {
   };
   fields.limit_sekund.oninput();
 }
-function settings() {
+function settings(validate = true) {
   return Object.fromEntries(
     Object.entries(fields).map(([k, f]) => {
-      if (!f.reportValidity())
+      if (validate && !f.reportValidity())
         throw Error("Sprawdź pole " + f.parentNode.firstChild.data);
       return [k, f.type === "number" ? +f.value : f.value];
     }),
@@ -617,20 +622,18 @@ function download(blob, ext) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-$("export").onclick = guard(async () => {
+async function renderMix() {
   if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
-  const end = Math.max(
-    ...tracks.filter(audible).map((t) => t.start + length(t)),
-  );
-  const c = new OfflineAudioContext(2, Math.ceil(end * 44100), 44100);
+  const c = new OfflineAudioContext(2, Math.ceil(duration() * 44100), 44100);
   schedule(c, 0, 0);
   $("export").disabled = true;
   try {
-    download(wav(await c.startRendering()), ".wav");
+    return wav(await c.startRendering());
   } finally {
     $("export").disabled = false;
   }
-});
+}
+$("export").onclick = guard(async () => download(await renderMix(), ".wav"));
 // Length-prefixed UTF-8 header followed by original audio blobs.
 $("save").onclick = guard(() => {
   const meta = {
@@ -722,6 +725,7 @@ $("project").onchange = guard(async () => {
   tracks = restored;
   selected = tracks.at(-1);
   redraw();
+  if (embedded) selectOutput("");
 });
 $("generate").onclick = guard(async () => {
   const inputs = settings();
@@ -797,9 +801,162 @@ $("generate").onclick = guard(async () => {
     throw err;
   } finally {
     $("detach").hidden = true;
-    $("generate").disabled = $("open").disabled = false;
+    $("generate").disabled = false;
+    $("open").disabled = $("publish").disabled;
   }
 });
+const embedded =
+  window.frameElement &&
+  new URLSearchParams(location.search).get("node") === "1";
+let published = "";
+let scoreError = "";
+function selectOutput(filename, notify = true) {
+  published = filename;
+  $("synth").hidden = !published;
+  $("route").textContent = published
+    ? "Run → zapisany miks · po zmianach wyślij ponownie"
+    : "Run → nowe wykonanie YuE2";
+  $("route").title = filename;
+  if (notify) sendComposition();
+}
+function sendComposition() {
+  if (scoreError && $("message").textContent === scoreError) say("");
+  scoreError = "";
+  const data = settings(false);
+  const state = {
+    settings: data,
+    title: $("title").value,
+    manual,
+    notes,
+    mix: published,
+  };
+  if (
+    manual &&
+    data.limit_sekund > 0 &&
+    data.limit_sekund <= +fields.limit_sekund.max
+  ) {
+    try {
+      state.abc = score(
+        notes,
+        data.tempo_BPM,
+        data.limit_sekund,
+        data.wokal,
+        data.tekst,
+      );
+    } catch (error) {
+      state.abc = "";
+      if (!published) {
+        scoreError = error.message;
+        say(scoreError);
+      }
+    }
+  }
+  window.frameElement?.dispatchEvent(
+    new CustomEvent("studio-edit", { detail: JSON.stringify(state) }),
+  );
+}
+function connectNode() {
+  document.body.classList.add("embedded");
+  $("generate").textContent = "✦ Generuj na ścieżkę";
+  $("progress").textContent =
+    "Ten przycisk dodaje osobne wykonanie do studia. Run uruchamia graf.";
+  $("routing").hidden = false;
+  $("saveHint").hidden = false;
+  window.takeTimeline = () => ({
+    tracks,
+    selected: tracks.indexOf(selected),
+    position,
+    loop,
+  });
+  window.restoreTimeline = (snapshot) => {
+    tracks = snapshot.tracks.map((t) => ({ ...t }));
+    selected = tracks[snapshot.selected];
+    position = snapshot.position;
+    press("loop", (loop = snapshot.loop));
+    redraw();
+  };
+  const uploadLimit = request("api/features")
+    .then((r) => r.json())
+    .then((features) => features.max_upload_size)
+    .catch(() => null);
+  $("synth").onclick = () => selectOutput("");
+  $("publish").onclick = guard(async () => {
+    if (!tracks.some(audible)) throw Error("Dodaj lub włącz nagranie.");
+    if (
+      !confirm(
+        "Wysłać aktualny miks WAV do folderu input w ComfyUI? Run użyje tej kopii zamiast generować muzykę.",
+      )
+    )
+      return;
+    $("synth").disabled = $("publish").disabled = $("open").disabled = true;
+    try {
+      const limit = await uploadLimit;
+      const bytes = 44 + 4 * Math.ceil(duration() * 44100);
+      if (limit > 0 && bytes > limit)
+        throw Error(
+          `Miks ma ${(bytes / 1048576).toFixed(1)} MiB. Limit serwera to ${(limit / 1048576).toFixed(1)} MiB. Skróć ścieżki lub wybierz Eksport WAV.`,
+        );
+      const data = new FormData();
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("");
+      const file = "YuE2-mix-" + key + ".wav";
+      data.append("image", await renderMix(), file);
+      const result = await (
+        await request("upload/image", { method: "POST", body: data })
+      ).json();
+      if (result.name !== file || result.type !== "input")
+        throw Error("Sprawdź zapis miksu w ComfyUI.");
+      selectOutput(file);
+    } finally {
+      $("synth").disabled = $("publish").disabled = false;
+      $("open").disabled = $("generate").disabled;
+    }
+  });
+  const defaults = {
+    settings: settings(),
+    notes: [...notes],
+    title: $("title").value,
+  };
+  window.loadComposition = guard((value) => {
+    const state = JSON.parse(value);
+    const melody = state.notes ?? defaults.notes;
+    if (
+      !Array.isArray(melody) ||
+      melody.length !== 32 ||
+      !melody.every(
+        (n) => n === null || (Number.isInteger(n) && n >= 0 && n < 12),
+      )
+    )
+      throw Error("Nieprawidłowy motyw w grafie.");
+    notes = [...melody];
+    history = [];
+    mode(!!state.manual);
+    $("title").value = state.title ?? defaults.title;
+    for (const [key, f] of Object.entries(fields))
+      f.value = state.settings?.[key] ?? defaults.settings[key];
+    fields.wokal.onchange();
+    fields.limit_sekund.oninput();
+    fields.opis.oninput();
+    selectOutput(state.mix || "", false);
+  });
+  document.addEventListener("focusout", () => {
+    window.frameElement?.dispatchEvent(new Event("studio-blur"));
+  });
+  $("controls").addEventListener("input", sendComposition);
+  $("title").addEventListener("input", sendComposition);
+  for (const id of [
+    "roll",
+    "auto",
+    "manual",
+    "undo",
+    "clear",
+    "reroll",
+    "arrange",
+  ])
+    $(id).addEventListener("click", sendComposition);
+  window.frameElement.dispatchEvent(new Event("studio-ready"));
+}
 redraw();
 try {
   const schema = (await (await request("object_info/PLKompozytorYuE2")).json())
@@ -817,6 +974,7 @@ try {
   fields.opis.oninput();
   $("open").disabled = $("save").disabled = $("generate").disabled = false;
   $("status").textContent = "● ComfyUI";
+  if (embedded) connectNode();
 } catch (e) {
   $("status").textContent = "Brak węzła";
   say("Sprawdź instalację Kompozytora. " + e.message);

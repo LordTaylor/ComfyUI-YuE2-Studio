@@ -1,5 +1,6 @@
 """Polish composition controls and a separate, deterministic audio mix for ComfyUI."""
 
+import json
 import re
 import numpy as np
 from scipy.signal import butter, sosfilt
@@ -371,8 +372,125 @@ class Mikser:
         return ({**audio, "waveform": torch.from_numpy(x)},)
 
 
-NODE_CLASS_MAPPINGS = {"PLKompozytorYuE2": Kompozytor, "PLMikserYuE2": Mikser}
+class Studio:
+    CATEGORY = "Muzyka / YuE2"
+    FUNCTION = "render"
+    RETURN_TYPES = ("AUDIO",)
+    RETURN_NAMES = ("audio",)
+    DESCRIPTION = (
+        "Studio YuE2 w grafie. Run generuje muzykę lub zwraca miks wysłany z osi czasu."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"projekt": ("YUE2_PROJECT",)}}
+
+    def render(self, projekt):
+        # Build a fixed graph on the server. Never expand user-supplied nodes.
+        from comfy_execution.graph_utils import GraphBuilder
+
+        state = json.loads(projekt)
+        if not isinstance(state, dict):
+            raise ValueError("Nieprawidłowe ustawienia studia.")
+        graph = GraphBuilder()
+        if state.get("mix"):
+            filename = state["mix"]
+            if not re.fullmatch(r"YuE2-mix-[a-f0-9]{32}\.wav", filename):
+                raise ValueError("Nieprawidłowa nazwa miksu.")
+            audio = graph.node("LoadAudio", audio=filename)
+        else:
+            settings = state.get("settings", {})
+            controls = Kompozytor.INPUT_TYPES()["required"]
+            if not isinstance(settings, dict):
+                raise ValueError("Brak ustawień kompozytora.")
+            values = {}
+            for key, (kind, options) in controls.items():
+                value = settings.get(key, options["default"])
+                if kind == "INT":
+                    valid = (
+                        type(value) is int and options["min"] <= value <= options["max"]
+                    )
+                else:
+                    valid = isinstance(value, str) and (
+                        kind == "STRING" or value in kind
+                    )
+                if not valid:
+                    raise ValueError(f"Popraw wartość pola {key}.")
+                values[key] = value
+            style, lyrics, limit, melody, performance, _ = Kompozytor().compose(
+                **values
+            )
+            ckpt = graph.node(
+                "CheckpointLoaderSimple", ckpt_name="yue2_3b_int8_convrot.safetensors"
+            )
+            manual = state.get("manual", False)
+            common = dict(
+                clip=ckpt.out(1),
+                style=style,
+                lyrics=lyrics,
+                mode="melody" if manual else "full",
+            )
+            if manual:
+                abc = state.get("abc")
+                if not isinstance(abc, str) or not abc.strip():
+                    raise ValueError("Uzupełnij motyw i ustawienia w YuE2 Studio.")
+            else:
+                abc = graph.node(
+                    "YuE2GenerateABC",
+                    **common,
+                    seed=melody,
+                    max_abc_tokens=8192,
+                    temperature=0.7,
+                    top_p=0.9,
+                    top_k=30,
+                    repetition_penalty=1.005,
+                    penalty_window=100,
+                ).out(0)
+            music = graph.node(
+                "YuE2GenerateMusic",
+                **common,
+                abc=abc,
+                seed=performance,
+                max_duration=limit,
+                temperature=1.0,
+                top_p=0.95,
+                top_k=100,
+                repetition_penalty=1.2,
+                cfg_scale=1.0,
+            )
+            latent = graph.node(
+                "EmptyYuE2LatentAudio", seconds=music.out(1), batch_size=1
+            )
+            samples = graph.node(
+                "KSampler",
+                model=ckpt.out(0),
+                positive=music.out(0),
+                negative=music.out(0),
+                latent_image=latent.out(0),
+                seed=9385,
+                steps=32,
+                cfg=1.0,
+                sampler_name="dpm_2",
+                scheduler="sgm_uniform",
+                denoise=1.0,
+            )
+            audio = graph.node(
+                "VAEDecodeAudioTiled",
+                samples=samples.out(0),
+                vae=ckpt.out(2),
+                tile_size=1920,
+                overlap=128,
+            )
+        return {"result": (audio.out(0),), "expand": graph.finalize()}
+
+
+NODE_CLASS_MAPPINGS = {
+    "PLStudioYuE2": Studio,
+    "PLKompozytorYuE2": Kompozytor,
+    "PLMikserYuE2": Mikser,
+}
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "PLStudioYuE2": "YuE2 Studio",
     "PLKompozytorYuE2": "Kompozytor • YuE2",
     "PLMikserYuE2": "Mikser • YuE2",
 }
