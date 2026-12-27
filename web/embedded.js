@@ -104,10 +104,10 @@ function studioWidget(node, name) {
       timer = setTimeout(recordEdit, 450);
     else recordEdit();
   });
-  frame.src = new URL(
-    flash ? "./studio.html?node=1&model=flash" : "./studio.html?node=1",
-    import.meta.url,
-  ).href;
+  // ComfyUI invalidates .js files, but browsers can retain old HTML and .mjs.
+  const url = new URL("./studio.html?v=2&node=1", import.meta.url);
+  if (flash) url.searchParams.set("model", "flash");
+  frame.src = url.href;
   box.append(frame);
   return { widget };
 }

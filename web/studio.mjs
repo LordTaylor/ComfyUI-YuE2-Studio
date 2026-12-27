@@ -4,7 +4,7 @@ import {
   flashPrompt,
   harmony,
   mountFlash,
-} from "./flash.mjs";
+} from "./flash.mjs?v=2";
 const isFlash = new URLSearchParams(location.search).get("model") === "flash";
 const engine = isFlash ? "Flash" : "YuE2";
 let flash;
@@ -19,7 +19,7 @@ import {
   matchesScene,
   toggleScene,
   chooseSounds,
-} from "./music.mjs";
+} from "./music.mjs?v=2";
 const $ = (id) => document.getElementById(id);
 const make = (tag, text = "") => {
   let e = document.createElement(tag);
