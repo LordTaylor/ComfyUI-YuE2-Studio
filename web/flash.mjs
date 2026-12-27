@@ -1,6 +1,6 @@
-import { chooseSounds, sectionSounds } from "./music.mjs?v=3";
+import { roots, triad } from "./accompaniment.mjs?v=6";
+import { chooseSounds, sectionSounds } from "./music.mjs?v=6";
 // Four chords, two bars of 4/4. The preview and the score use the same grid.
-const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const presets = [
   ["Mrok", "D minor", "Dm", "Bb", "F", "C"],
   ["Pościg", "E minor", "Em", "C", "Am", "B"],
@@ -10,10 +10,6 @@ const presets = [
 const names = roots.flatMap((n) => [n, n + "m"]);
 const keys = roots.flatMap((n) => [n + " minor", n + " major"]);
 const $ = (id) => document.getElementById(id);
-function triad(chord) {
-  const base = roots.indexOf(chord.replace(/m$/, ""));
-  return [base, base + (chord.endsWith("m") ? 3 : 4), base + 7];
-}
 export function flashNotes(chords) {
   const result = Array(32).fill(null);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -75,6 +71,7 @@ export function mountFlash(fields, changed) {
   $("reroll").textContent = "♫ Ułóż motyw";
   $("arrange").textContent = "↻ Nowa wersja";
   $("auto").textContent = "Flash";
+  $("generate").textContent = "✦ Generuj na ścieżkę";
   $("synth").textContent = "Wróć do Flash";
   $("saveHint").querySelector("div").textContent =
     "Zapisz projekt .aceflash przed zmianą grafu. Workflow przechowuje motyw, ustawienia i akordy. Plik .aceflash zachowuje też ścieżki.";
@@ -87,6 +84,7 @@ export function mountFlash(fields, changed) {
  <button id="cyclic" aria-pressed="false" title="Sugeruj powtarzalną frazę bez finału. Do połączenia końców użyj Pętli w Mikserze.">↻ Pod pętlę</button></div>
  <div id="form" title="Propozycja przebiegu dla modelu"></div>
  <div class="flash-row"><h2>Akordy</h2><select id="key" aria-label="Tonacja"></select><div id="presets"></div>
+ <button id="fitChords" title="Dobierz tonację i cztery akordy do nut na siatce. Cofnij przywróci poprzednie ustawienia.">♫ Dopasuj do nut</button>
  <label class="abc"><input type="checkbox" id="scoreAI"> Partytura AI</label></div>
  <div id="chords"></div>`;
   document.querySelector("article").prepend(plan);

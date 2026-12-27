@@ -1,17 +1,20 @@
-import { clipName, trackArchive } from "./tracks.mjs?v=3";
+import { accompaniments } from "./accompaniment.mjs?v=6";
+import { setupHumming } from "./humming.mjs?v=6";
+import { clipName, trackArchive } from "./tracks.mjs?v=6";
 import {
   flashGraph,
   flashNotes,
   flashPrompt,
   harmony,
   mountFlash,
-} from "./flash.mjs?v=3";
+} from "./flash.mjs?v=6";
 const isFlash = new URLSearchParams(location.search).get("model") === "flash";
 const engine = isFlash ? "Flash" : "YuE2";
 let flash;
 import {
   graph,
   score,
+  phrase,
   wav,
   peakLevel,
   pitches,
@@ -21,7 +24,7 @@ import {
   matchesScene,
   toggleScene,
   chooseSounds,
-} from "./music.mjs?v=3";
+} from "./music.mjs?v=6";
 const $ = (id) => document.getElementById(id);
 const make = (tag, text = "") => {
   let e = document.createElement(tag);
@@ -198,6 +201,7 @@ const random = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
 $("reroll").onclick = () => {
   if (flash) {
     remember();
+    held = [];
     notes = flashNotes(flash.read().chords);
     mode(true);
     return;
@@ -240,7 +244,8 @@ let notes = [
   null,
   null,
 ];
-let manual = false,
+let held = [],
+  manual = false,
   history = [],
   cells = [],
   preview = [],
@@ -264,9 +269,31 @@ function tone(c, n, t, len, gain = 0.23) {
   o.stop(t + len);
   return o;
 }
+const row = (n) => (n === null ? null : ((n % 12) + 12) % 12);
+const validNote = (n) =>
+  n === null || (Number.isInteger(n) && n >= -12 && n < 36);
 function paint(col = -1) {
   for (const [b, x, y] of cells) {
-    b.classList.toggle("note", notes[x] === y);
+    const active = row(notes[x]) === y;
+    const octave = active ? Math.floor(notes[x] / 12) : 0;
+    const continuation = active && held.includes(x);
+    b.classList.toggle("note", active);
+    b.classList.toggle("held", continuation);
+    const arrow =
+      !continuation && octave
+        ? (octave > 0 ? "↑" : "↓").repeat(Math.abs(octave))
+        : "";
+    if (b.textContent !== arrow) b.textContent = arrow;
+    if (b.dataset.octave !== String(octave)) {
+      b.dataset.octave = octave;
+      b.title = octave
+        ? "Oktawa " + (4 + octave) + (octave > 0 ? " · wyżej" : " · niżej")
+        : "";
+      b.setAttribute(
+        "aria-label",
+        pitches[y].replace(/\^(.)/, "$1♯") + (4 + octave) + " krok " + (x + 1),
+      );
+    }
     b.classList.toggle("cursor", x === col);
   }
 }
@@ -275,23 +302,44 @@ function mode(on) {
   press("manual", on);
   press("auto", !on);
   $("roll").classList.toggle("auto", !on);
-  if (isFlash && $("scoreAI")) $("scoreAI").disabled = on;
+  if (flash) {
+    $("scoreAI").disabled = on;
+    updateFitButton();
+  }
   $("modeHelp").textContent = on
     ? engine + " zinterpretuje ten motyw. Odsłuch to prosty syntezator."
     : engine + " ułoży własną melodię. Kliknij nutę, by użyć siatki.";
   paint();
 }
-function remember() {
-  history.push([...notes]);
+function readHeld(state) {
+  if (!Array.isArray(state.held)) return [];
+  return notes.flatMap((n, i) =>
+    i && n !== null && n === notes[i - 1] && state.held.includes(i) ? [i] : [],
+  );
+}
+function updateFitButton() {
+  const available = manual && notes.some((n) => n !== null);
+  $("fitChords").disabled = !available || $("hum").disabled;
+  $("fitChords").title = available
+    ? "Dobierz tonację i akordy do nut na siatce. Cofnij przywróci poprzednie ustawienia."
+    : "Najpierw zanuć lub narysuj melodię na siatce.";
+}
+function sameHarmony(a, b) {
+  return a.key === b.key && a.chords.every((ch, i) => ch === b.chords[i]);
+}
+function remember(extra = {}) {
+  history.push({ notes: [...notes], held, manual, ...extra });
   if (history.length > 80) history.shift();
 }
 function edit(x, y) {
   remember();
-  notes[x] = notes[x] === y ? null : y;
+  held = held.filter((i) => i !== x && i !== x + 1);
+  const octave = Math.floor((notes[x] ?? 0) / 12);
+  notes[x] = row(notes[x]) === y ? null : y + 12 * octave;
   mode(true);
   if (notes[x] !== null) {
     let c = audio();
-    tone(c, y, c.currentTime, 0.25);
+    tone(c, notes[x], c.currentTime, 0.25);
   }
 }
 for (let y = 11; y >= 0; y--) {
@@ -306,7 +354,6 @@ for (let y = 11; y >= 0; y--) {
   for (let x = 0; x < 32; x++) {
     const b = make("button");
     b.className = "cell " + (x % 4 ? "" : "beat ") + (x % 16 ? "" : "measure");
-    b.setAttribute("aria-label", name + " krok " + (x + 1));
     b.onclick = () => edit(x, y);
     cells.push([b, x, y]);
     $("roll").append(b);
@@ -316,12 +363,29 @@ mode(false);
 $("clear").onclick = () => {
   remember();
   notes.fill(null);
+  held = [];
   mode(true);
 };
 $("undo").onclick = () => {
   if (history.length) {
-    notes = history.pop();
-    mode(true);
+    hush();
+    const previous = history.pop();
+    notes = previous.notes;
+    held = previous.held;
+    if (previous.tempo && fields.tempo_BPM.value === previous.appliedTempo)
+      fields.tempo_BPM.value = previous.tempo;
+    if (previous.appliedHarmony) {
+      const now = flash.read();
+      // Keep later manual edits, including loop, language and score settings.
+      if (sameHarmony(now, previous.appliedHarmony))
+        flash.restore({
+          ...now,
+          key: previous.harmony.key,
+          chords: previous.harmony.chords,
+        });
+    }
+    if (previous.mix && !published) selectOutput(previous.mix, false);
+    mode(previous.manual);
   }
 };
 $("auto").onclick = () => mode(false);
@@ -337,16 +401,17 @@ document.addEventListener("music-studio-palette", () => {
   stop(false);
   hush();
 });
-function motif(c, start, dt) {
-  const melody = notes.flatMap((n, i) =>
-    n === null ? [] : [tone(c, n, start + i * dt, dt)],
+function playNotes(c, start, dt, pitches, ties, chords) {
+  const melody = phrase(pitches, ties).flatMap(({ n, i, length }) =>
+    n === null ? [] : [tone(c, n, start + i * dt, dt * length)],
   );
-  if (!flash || !melody.length) return melody;
+  if (!chords || !melody.length) return melody;
   return melody.concat(
-    harmony(flash.read().chords, dt, start, (n, t, len) =>
-      tone(c, n, t, len, 0.07),
-    ),
+    harmony(chords, dt, start, (n, t, len) => tone(c, n, t, len, 0.07)),
   );
+}
+function motif(c, start, dt) {
+  return playNotes(c, start, dt, notes, held, flash?.read().chords);
 }
 $("hear").onclick = guard(() => {
   if (preview.length) return hush();
@@ -929,6 +994,7 @@ $("save").onclick = guard(() => {
     flash: flash?.read(),
     title: $("title").value,
     notes,
+    held,
     manual,
     settings: settings(),
     tracks: tracks.map(({ blob, buffer, ...t }) => ({ ...t, size: blob.size })),
@@ -961,9 +1027,7 @@ $("project").onchange = guard(async () => {
       !!m.flash === isFlash &&
       Array.isArray(m.notes) &&
       m.notes.length === 32 &&
-      m.notes.every(
-        (p) => p === null || (Number.isInteger(p) && p >= 0 && p < 12),
-      ),
+      m.notes.every(validNote),
   );
   for (const [k, f] of Object.entries(fields)) {
     const copy = f.cloneNode(true);
@@ -1007,7 +1071,9 @@ $("project").onchange = guard(async () => {
   check(offset === file.size);
   stop();
   hush();
+  closeHumming();
   notes = m.notes;
+  held = readHeld(m);
   history = [];
   mode(!!m.manual);
   $("title").value = m.title;
@@ -1028,7 +1094,7 @@ $("generate").onclick = guard(async () => {
     throw Error("Wpisz tekst piosenki.");
   const prompt = flash
     ? flashGraph(composition(inputs))
-    : graph(inputs, manual ? notes : null);
+    : graph(inputs, manual ? notes : null, held);
   const name = inputs.styl + " • " + inputs.prowadzi + " #" + inputs.wykonanie;
   $("generate").disabled = $("open").disabled = true;
   const info = (s) => ($("progress").textContent = s);
@@ -1148,6 +1214,7 @@ function composition(data, includeScore = true) {
     title: $("title").value,
     manual,
     notes,
+    ...(held.length && { held }),
     exportFormat: formatField.value,
     mix: published,
     flash: flash?.read(),
@@ -1165,6 +1232,7 @@ function composition(data, includeScore = true) {
       data.wokal,
       data.tekst,
       state.flash,
+      held,
     );
   }
   return state;
@@ -1203,7 +1271,8 @@ function connectNode() {
     )
       return;
     exportBusy(true);
-    $("synth").disabled = true;
+    $("hum").disabled = $("synth").disabled = true;
+    if (flash) updateFitButton();
     try {
       await checkSize(false);
       const data = new FormData();
@@ -1220,7 +1289,8 @@ function connectNode() {
       selectOutput(file);
     } finally {
       exportBusy(false);
-      $("synth").disabled = false;
+      $("hum").disabled = $("synth").disabled = false;
+      if (flash) updateFitButton();
     }
   });
   const defaults = {
@@ -1234,12 +1304,12 @@ function connectNode() {
     if (
       !Array.isArray(melody) ||
       melody.length !== 32 ||
-      !melody.every(
-        (n) => n === null || (Number.isInteger(n) && n >= 0 && n < 12),
-      )
+      !melody.every(validNote)
     )
       throw Error("Nieprawidłowy motyw w grafie.");
+    closeHumming();
     notes = [...melody];
+    held = readHeld(state);
     history = [];
     mode(!!state.manual);
     $("title").value = state.title ?? defaults.title;
@@ -1269,6 +1339,7 @@ function connectNode() {
     $(id).addEventListener("click", sendComposition);
   window.frameElement.dispatchEvent(new Event("studio-ready"));
 }
+let closeHumming;
 redraw();
 try {
   const schema = (await (await request("object_info/PLKompozytorYuE2")).json())
@@ -1287,7 +1358,49 @@ try {
   fields.opis.oninput();
   $("open").disabled = $("save").disabled = $("generate").disabled = false;
   $("status").textContent = "● ComfyUI";
+  function insertMelody(result, changeTempo, fitted) {
+    const current = flash?.read();
+    remember({
+      mix: published,
+      tempo: fields.tempo_BPM.value,
+      appliedTempo: changeTempo ? String(result.bpm) : null,
+      harmony: current,
+      appliedHarmony: fitted,
+    });
+    notes = result.notes;
+    held = result.held;
+    if (changeTempo) fields.tempo_BPM.value = result.bpm;
+    if (fitted) flash.restore({ ...current, ...fitted });
+    mode(true);
+    if (embedded) selectOutput("");
+  }
+  closeHumming = setupHumming({
+    audio,
+    playNotes,
+    flash,
+    pause: () => {
+      stop(false);
+      hush();
+    },
+    clip: () => selected,
+    apply: insertMelody,
+  });
+  if (flash) {
+    updateFitButton();
+    $("fitChords").onclick = guard(() => {
+      const state = flash.read();
+      const fitted = accompaniments(notes, held, state)?.auto;
+      if (!fitted) return;
+      if (sameHarmony(state, fitted))
+        return say("Akordy są już dopasowane do tych nut.");
+      hush();
+      insertMelody({ notes, held }, false, fitted);
+      $("modeHelp").textContent =
+        "Dopasowano akordy. Posłuchaj lub kliknij Cofnij, żeby przywrócić poprzednie.";
+    });
+  }
   if (embedded) connectNode();
+  else if (new URLSearchParams(location.search).has("hum")) $("hum").click();
 } catch (e) {
   $("status").textContent = "Brak węzła";
   say("Sprawdź instalację Kompozytora. " + e.message);

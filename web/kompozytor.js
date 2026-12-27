@@ -1,4 +1,4 @@
-import { chooseSounds } from "./music.mjs?v=3";
+import { chooseSounds } from "./music.mjs?v=6";
 import { app } from "../../scripts/app.js";
 
 app.registerExtension({
@@ -23,7 +23,7 @@ app.registerExtension({
       node.setDirtyCanvas(true);
     });
     action("Otwórz studio ↗", () => {
-      const url = new URL("studio.html?v=3", import.meta.url);
+      const url = new URL("studio.html?v=6", import.meta.url);
       const key =
         "yue2-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
       const preset = Object.fromEntries(
