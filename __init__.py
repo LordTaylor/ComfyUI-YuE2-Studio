@@ -2,9 +2,10 @@
 
 import json
 import re
+
 import numpy as np
-from scipy.signal import butter, sosfilt
 import torch
+from scipy.signal import butter, sosfilt
 
 STYLE = {
     "Mroczne fantasy": "dark fantasy, cinematic orchestral game score",
@@ -372,6 +373,24 @@ class Mikser:
         return ({**audio, "waveform": torch.from_numpy(x)},)
 
 
+def _settings(state):
+    settings = state.get("settings", {})
+    controls = Kompozytor.INPUT_TYPES()["required"]
+    if not isinstance(settings, dict):
+        raise ValueError("Brak ustawień kompozytora.")
+    values = {}
+    for key, (kind, options) in controls.items():
+        value = settings.get(key, options["default"])
+        if kind == "INT":
+            valid = type(value) is int and options["min"] <= value <= options["max"]
+        else:
+            valid = isinstance(value, str) and (kind == "STRING" or value in kind)
+        if not valid:
+            raise ValueError(f"Popraw wartość pola {key}.")
+        values[key] = value
+    return values
+
+
 class Studio:
     CATEGORY = "Muzyka / YuE2"
     FUNCTION = "render"
@@ -399,24 +418,7 @@ class Studio:
                 raise ValueError("Nieprawidłowa nazwa miksu.")
             audio = graph.node("LoadAudio", audio=filename)
         else:
-            settings = state.get("settings", {})
-            controls = Kompozytor.INPUT_TYPES()["required"]
-            if not isinstance(settings, dict):
-                raise ValueError("Brak ustawień kompozytora.")
-            values = {}
-            for key, (kind, options) in controls.items():
-                value = settings.get(key, options["default"])
-                if kind == "INT":
-                    valid = (
-                        type(value) is int and options["min"] <= value <= options["max"]
-                    )
-                else:
-                    valid = isinstance(value, str) and (
-                        kind == "STRING" or value in kind
-                    )
-                if not valid:
-                    raise ValueError(f"Popraw wartość pola {key}.")
-                values[key] = value
+            values = _settings(state)
             style, lyrics, limit, melody, performance, _ = Kompozytor().compose(
                 **values
             )
@@ -484,12 +486,100 @@ class Studio:
         return {"result": (audio.out(0),), "expand": graph.finalize()}
 
 
+class ACEStudio(Studio):
+    CATEGORY = "Muzyka / ACE Music"
+    DESCRIPTION = "ACE Music V1 Flash w grafie. Ustaw długość, brzmienie i akordy lub zagraj własny motyw."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"projekt": ("ACE_FLASH_PROJECT",)}}
+
+    def render(self, projekt):
+        state = json.loads(projekt)
+        if not isinstance(state, dict):
+            raise TypeError("Nieprawidłowy projekt ACE Studio.")
+        if state.get("mix"):
+            return super().render(projekt)
+        from .ace_flash import generate
+
+        values = _settings(state)
+        if values["limit_sekund"] > 600:
+            raise ValueError("Flash obsługuje maksymalnie 600 sekund.")
+        flash = state.get("flash", {})
+        if not isinstance(flash, dict):
+            raise TypeError("Nieprawidłowe ustawienia Flash.")
+        if flash.get("loop"):
+            values["przebieg"] = "Stały puls"
+            values["opis"] = ", ".join(
+                phrase.strip()
+                for phrase in values["opis"].split(",")
+                if not phrase.strip().startswith(("intro with ", "outro with "))
+            )
+        caption, lyrics, seconds, _, seed, _ = Kompozytor().compose(**values)
+        key = flash.get("key", "D minor")
+        if not isinstance(key, str) or not re.fullmatch(
+            r"[A-G](?:b|#)? (?:major|minor)", key
+        ):
+            raise ValueError("Wybierz tonację w ACE Studio.")
+        chords = flash.get("chords", ["Dm", "Bb", "F", "C"])
+        if chords:
+            if (
+                not isinstance(chords, list)
+                or len(chords) != 4
+                or not all(
+                    isinstance(c, str) and re.fullmatch(r"[A-G](?:b|#)?m?", c)
+                    for c in chords
+                )
+            ):
+                raise ValueError("Wybierz cztery akordy.")
+            caption += ", repeating chord progression " + " - ".join(chords)
+        caption += (
+            ", continuous loop, steady pulse throughout, no intro or fade out"
+            if flash.get("loop")
+            else ", distinct intro, theme development, resolved ending with natural decay"
+        )
+        sung = values["wokal"] not in list(VOICE)[:3]
+        wordless = values["wokal"] in ("Wokaliza", "Chór bez słów")
+        # Flash treats a lyric made entirely of section tags as instrumental.
+        if wordless:
+            lyrics = lyrics.replace("[chorus]", "[chorus]\nAh, ooh, ah")
+        if flash.get("loop") and (
+            wordless
+            or (sung and not re.search(r"(?m)^\s*\[[^\]\n]+\]", values["tekst"]))
+        ):
+            lyrics = lyrics.removeprefix("[intro]\n\n").removesuffix("\n\n[outro]")
+        options = {
+            "caption": caption,
+            "lyrics": lyrics if sung or wordless else "",
+            "duration": seconds,
+            "max_duration": seconds,
+            "seed": seed,
+            "bpm": values["tempo_BPM"],
+            "keyscale": key,
+            "timesignature": "4/4",
+            "abc": bool(flash.get("score")),
+            "music": True,
+        }
+        if sung and flash.get("language"):
+            if flash["language"] not in ("pl", "en", "de", "fr", "it", "es", "ja"):
+                raise ValueError("Wybierz język wokalu.")
+            options["language"] = flash["language"]
+        if state.get("manual"):
+            abc = state.get("abc")
+            if not isinstance(abc, str) or not abc.strip():
+                raise ValueError("Wstaw nuty i sprawdź ustawienia motywu.")
+            options.update(abc=True, score=abc)
+        return (generate(options),)
+
+
 NODE_CLASS_MAPPINGS = {
+    "PLStudioACEFlash": ACEStudio,
     "PLStudioYuE2": Studio,
     "PLKompozytorYuE2": Kompozytor,
     "PLMikserYuE2": Mikser,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "PLStudioACEFlash": "ACE Music Studio • V1 Flash",
     "PLStudioYuE2": "YuE2 Studio",
     "PLKompozytorYuE2": "Kompozytor • YuE2",
     "PLMikserYuE2": "Mikser • YuE2",

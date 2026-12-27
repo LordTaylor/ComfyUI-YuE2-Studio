@@ -32,10 +32,20 @@ export function score(
   seconds,
   voice = "Instrumentalny",
   text = "",
+  flash = null,
 ) {
   if (!notes.some((n) => n !== null)) throw Error("Zaznacz choć jedną nutę.");
-  const a = bar(notes.slice(0, 16)),
-    b = bar(notes.slice(16));
+  function measure(start) {
+    if (!flash) return bar(notes.slice(start, start + 16));
+    const half = (pos) =>
+      '"' +
+      flash.chords[pos / 8] +
+      '"' +
+      bar(notes.slice(pos, pos + 8)).slice(0, -1);
+    return half(start) + half(start + 8) + "|";
+  }
+  const a = measure(0),
+    b = measure(16);
   const lines = [
     "X:1",
     "T:",
@@ -44,7 +54,9 @@ export function score(
     "Q:1/4=" + bpm,
     'V: Vocal clef=treble name="Vocal Melody" snm="Vocal"',
     'V: Ins clef=treble name="Ins Melody" snm="Inst."',
-    "K:C",
+    flash
+      ? "K:" + flash.key.replace(" minor", "m").replace(" major", "")
+      : "K:C",
   ];
   // Reserve space for acoustic tokens even at the highest tempo.
   const bars = Math.min(128, Math.max(4, Math.floor((seconds * bpm) / 240)));
@@ -82,6 +94,9 @@ export function score(
       ];
     }
   }
+  if (flash?.loop && (!vocal || wordless || !/^\s*\[/m.test(text))) {
+    sections = sections.filter((t) => !["intro", "outro"].includes(t));
+  }
   if (sections.length > bars)
     throw Error(
       "Zbyt wiele sekcji tekstu dla tej partytury. Skróć tekst albo zwiększ limit.",
@@ -112,8 +127,13 @@ export function score(
       (sung.has(idx) ||
         !["intro", "outro", "instrumental", "interlude"].includes(section));
     const melody =
-      section === "outro" && i === bars - 1
-        ? pitches[notes.find((n) => n !== null)] + "16|"
+      !flash?.loop && section === "outro" && i === bars - 1
+        ? (flash
+            ? '"' +
+              flash.chords[0] +
+              '"' +
+              bar([notes.find((n) => n !== null)]).slice(0, -1)
+            : pitches[notes.find((n) => n !== null)]) + "16|"
         : i % 2
           ? b
           : a;
@@ -690,15 +710,14 @@ export function loadSets(storage) {
 
 // The quick picker and keyword browser edit one selection. Only the target
 // part changes when navigating, never the active prompt or its custom text.
-function keywordBrowser(container, add, selected, refresh) {
-  let phase = 0,
-    category = 0;
+function keywordBrowser(container, add, selected, refresh, phase) {
+  let category = 0;
   const intro = add(container, "div");
   intro.className = "word-intro";
   add(
     intro,
     "p",
-    "Wybierz część utworu, potem dodaj słowa. To wskazówki dla YuE2. Model sam ustala moment zmian.",
+    "Wybierz część utworu, potem dodaj słowa. Model sam ustala moment zmian brzmienia.",
   );
   const example = add(intro, "button", "Przykład · Mroczna wyprawa");
   const demo = {
@@ -864,7 +883,16 @@ function keywordBrowser(container, add, selected, refresh) {
 }
 
 // Isolate the picker from LiteGraph and from Studio's sidebar styles.
-export function chooseSounds(value, apply, startWithWords = false) {
+export function sectionSounds(value) {
+  const { selected } = readSounds(value);
+  return parts.map(([label], i) => ({
+    label,
+    sounds: [...selected]
+      .filter((p) => phaseBySound.get(p) === i)
+      .map((p) => knownSounds.get(p).split(" · ").at(-1)),
+  }));
+}
+export function chooseSounds(value, apply, startWithWords = false, phase = 0) {
   const { custom, selected } = readSounds(value);
   const initial = describeSounds(custom, selected);
   const description = () => {
@@ -884,6 +912,7 @@ export function chooseSounds(value, apply, startWithWords = false) {
   css.href = new URL("studio.css", import.meta.url).href;
   const dialog = add(shadow, "dialog");
   dialog.id = "palette";
+  if (document.body.classList.contains("flash")) dialog.classList.add("flash");
   dialog.setAttribute("aria-labelledby", "sounds-title");
   const top = add(dialog, "div");
   top.className = "palette-title";
@@ -911,7 +940,7 @@ export function chooseSounds(value, apply, startWithWords = false) {
   fast.onclick = () => mode(false);
   words.onclick = () => mode(true);
   mode(startWithWords);
-  const updateWords = keywordBrowser(advanced, add, selected, refresh);
+  const updateWords = keywordBrowser(advanced, add, selected, refresh, phase);
   add(
     body,
     "p",
@@ -1072,7 +1101,7 @@ export function chooseSounds(value, apply, startWithWords = false) {
     saved.scrollIntoView({ block: "nearest" });
     save.focus();
   };
-  const summary = add(bottom, "div", "Opis dla YuE2");
+  const summary = add(bottom, "div", "Opis brzmienia dla modelu");
   const preview = add(summary, "div");
   title.setAttribute("aria-live", "polite");
   preview.className = "description-preview";
