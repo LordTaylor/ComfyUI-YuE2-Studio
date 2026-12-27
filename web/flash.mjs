@@ -1,4 +1,4 @@
-import { chooseSounds, sectionSounds } from "./music.mjs?v=2";
+import { chooseSounds, sectionSounds } from "./music.mjs?v=3";
 // Four chords, two bars of 4/4. The preview and the score use the same grid.
 const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const presets = [

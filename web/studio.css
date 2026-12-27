@@ -860,7 +860,7 @@ input[type="range"] {
 }
 .word-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-height: 365px;
+  max-height: 405px;
   overflow: auto;
   padding: 2px;
 }
@@ -1207,5 +1207,152 @@ nav {
   nav {
     flex-shrink: 1;
     flex-wrap: wrap;
+  }
+}
+.clip-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  grid-column: 1/-1;
+}
+.clip-title strong {
+  flex: 1;
+}
+.clip-title .save-clip {
+  color: var(--mint);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+#stems {
+  margin-left: auto;
+  color: var(--mint);
+  border-color: color-mix(in srgb, var(--mint) 45%, var(--line));
+}
+#stems ~ #import {
+  margin-left: 0;
+}
+#bundle {
+  width: min(530px, 94vw);
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 22px;
+  border-radius: 14px;
+}
+#bundle::backdrop {
+  background: #05080dcc;
+  backdrop-filter: blur(4px);
+}
+#bundle p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 7px 0 15px;
+}
+#bundle .bar {
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+#bundle .bar label,
+#cancelBundle {
+  margin-left: auto;
+}
+#bundleFormat {
+  color: var(--mint);
+  font-size: 13px;
+}
+#clipList {
+  background: var(--base);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  max-height: 38vh;
+  overflow: auto;
+  margin: 12px 0;
+}
+#bundle .clip-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 9px 0;
+  font-size: 14px;
+  color: var(--fg);
+}
+#bundle .clip-check > * {
+  width: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+  overflow-wrap: anywhere;
+}
+#clipList .clip-check + .clip-check {
+  border-top: 1px solid var(--line);
+}
+#bundle .clip-check small {
+  margin-left: auto;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+@media (max-width: 550px) {
+  #bundle .bar label {
+    margin-left: 0;
+  }
+  #bundle .clip-check {
+    flex-wrap: wrap;
+  }
+  #bundle .clip-check span {
+    flex: 1;
+  }
+  #bundle .clip-check small {
+    max-width: 90px;
+  }
+}
+#listen {
+  width: 100%;
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 9%, var(--base));
+  border-color: color-mix(in srgb, var(--mint) 34%, var(--line));
+  font-size: 12px;
+  padding: 7px 4px;
+  margin-top: 5px;
+  white-space: normal;
+}
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  gap: 3px;
+}
+.lesson > button:first-child {
+  border-radius: 8px 3px 3px 8px;
+  min-width: 0;
+}
+.lesson .listen {
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  color: var(--mint);
+  border-radius: 3px 8px 8px 3px;
+  background: color-mix(in srgb, var(--mint) 10%, var(--base));
+}
+.lesson .listen[data-playing] {
+  color: var(--base);
+  background: var(--mint);
+}
+#listen:hover,
+.lesson .listen:hover {
+  border-color: var(--mint);
+}
+.word-groups button:first-child {
+  color: var(--mint);
+}
+@media (max-width: 540px) {
+  .word-grid {
+    grid-template-columns: 1fr;
   }
 }
